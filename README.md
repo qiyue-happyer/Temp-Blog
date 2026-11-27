@@ -1,0 +1,318 @@
+# 个人博客（FastAPI + Vue 3）
+
+一个完整可运行的个人博客系统：后端 FastAPI + SQLAlchemy 2.0 async + MySQL 8，前端 Vue 3.5 + TypeScript + Vite 6，Apple 风格的视觉语言（手写 CSS，无任何 UI 框架）。
+
+- **站点名称是占位符**：默认「未命名博客」，在后台「设置 → 站点信息」里改。
+- **默认私有**：`SITE_PUBLIC=false`，未登录访客只能看到登录页；所有只读 API 返回 401。
+- 产物与数据全部落在本项目目录内（`D:\Code\purin-blog`），不写 C 盘。
+
+---
+
+## 一、技术栈
+
+| 层 | 选型 |
+| --- | --- |
+| 运行时 | Python 3.12（uv 托管）· Node.js ≥ 20 |
+| 后端 | FastAPI 0.165 · SQLAlchemy 2.1 async · asyncmy · Alembic · Pydantic 2 |
+| 数据库 | MySQL 8.0（本地）／8.4（生产），`utf8mb4`，FULLTEXT ngram |
+| 认证 | Argon2id · PyJWT（access 15 min + refresh 7 天轮换） |
+| 内容 | markdown-it-py + bleach 白名单 · Pygments 服务端高亮 · 自写 TOC |
+| 图片 | Pillow 转 WebP、去 EXIF、生成 480px 缩略图、SHA-256 秒传 |
+| 前端 | Vue 3.5 `<script setup>` · Vue Router 4 · Pinia 2 · axios |
+| 样式 | `tokens.css` 单一真源，手写 CSS，无 UI 框架 |
+
+---
+
+## 二、目录结构
+
+```
+purin-blog/
+├── backend/
+│   ├── app/
+│   │   ├── main.py               # create_app：中间件、异常、静态托管、SPA 回退
+│   │   ├── core/                 # config / security / deps / logging / ratelimit
+│   │   ├── db/                   # session（含慢查询日志钩子）/ base
+│   │   ├── models/               # 九张表
+│   │   ├── schemas/              # Pydantic 模型
+│   │   ├── api/v1/               # auth posts tags search comments media site feed health
+│   │   └── services/             # markdown / media / post_service / site_config / slug
+│   ├── alembic/versions/0001_initial.py
+│   ├── scripts/                  # seed.py / smoke_test.py / rerender_posts.py
+│   ├── pyproject.toml · uv.lock
+│   ├── .python-version           # 3.12
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── views/                # 阅读端 10 页 + 后台 10 页
+│   │   ├── components/           # 导航/卡片/目录/评论树/编辑器/上传器…
+│   │   ├── stores/               # auth / site / theme / toast
+│   │   ├── api/                  # axios 实例 + 各资源封装 + DTO 类型
+│   │   ├── router/
+│   │   ├── utils/                # 格式化 / DOM 与 SEO
+│   │   └── styles/               # tokens / base / markdown / motion
+│   ├── vite.config.ts · package.json · pnpm-lock.yaml
+│   └── index.html
+├── scripts/                      # 启停、备份、恢复、磁盘告警、计划任务、截图、Lighthouse
+├── data/                         # 媒体、日志、截图（不进仓库）
+├── backups/                      # 备份产物（不进仓库）
+├── package.json                  # 根：一键脚本入口
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 三、快速开始
+
+### 0. 前置条件
+
+- Python 3.12 由 `uv` 管理（`uv python find 3.12` 能解析到即可）
+- Node.js ≥ 20（本项目在 v24.22.1 上验证）
+- 本机 MySQL 8.0 已安装，数据目录 `D:\MySQLData`，实例配置 `C:\ProgramData\MySQL\MySQL Server 8.0\my.ini`
+- 数据库 `purin_blog` 与账号 `purin` 已创建（见「四、配置」）
+
+### 1. 安装依赖
+
+```powershell
+cd D:\Code\purin-blog\backend
+uv sync                       # 建立 .venv 并安装全部依赖
+
+cd ..\frontend
+corepack pnpm install         # 或 pnpm install（需要 pnpm 10+）
+```
+
+> 缓存目录已重定向到 `D:\Code\.cache`，不会写到 C 盘：
+> `$env:UV_CACHE_DIR='D:\Code\.cache\uv'`、`--store-dir D:\Code\.cache\pnpm-store`。
+
+### 2. 配置
+
+```powershell
+cd D:\Code\purin-blog\backend
+copy .env.example .env
+# 编辑 .env：填 DATABASE_URL 口令、SECRET_KEY、ADMIN_PASSWORD
+```
+
+必填项说明：
+
+| 键 | 含义 |
+| --- | --- |
+| `DATABASE_URL` | `mysql+asyncmy://用户:口令@127.0.0.1:3306/purin_blog?charset=utf8mb4`（口令里的 `!` `@` 等需 URL 编码，如 `!`→`%21`） |
+| `SECRET_KEY` | 64 位十六进制；`python -c "import secrets;print(secrets.token_hex(32))"` |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | 首次执行 `seed.py` 时创建的管理员 |
+| `SITE_PUBLIC` / `ALLOW_ANONYMOUS_READ` / `ALLOW_ANONYMOUS_WRITE` | 三道门禁开关，见「五」 |
+| `SITE_URL` | 对外访问地址，robots / sitemap / RSS / canonical 都基于它 |
+| `MEDIA_ROOT` / `FRONTEND_DIST` | 相对 `backend/` 的路径，默认 `../data/media`、`../frontend/dist` |
+
+### 3. 建表与初始化
+
+```powershell
+cd D:\Code\purin-blog\backend
+uv run alembic upgrade head          # 九张表 + FULLTEXT(ngram) 索引
+uv run python -m scripts.seed --demo # 管理员 + 站点配置 + 三篇示例文章（去掉 --demo 只建管理员）
+```
+
+### 4. 启动
+
+一条命令拉起 MySQL（若未运行）+ API + Vite：
+
+```powershell
+cd D:\Code\purin-blog
+npm start                 # 等价于 scripts\start-dev.ps1
+```
+
+- API：<http://127.0.0.1:8000>（开发模式 `/docs` 可用）
+- 前端 dev：<http://127.0.0.1:5173>（`/api`、`/media`、feed 全部代理到 8000）
+- 生产形态：`npm run build` 后由 FastAPI 直接托管 `frontend/dist`，只访问 8000 一个端口
+
+停止：
+
+```powershell
+npm stop                  # 等价于 scripts\stop-dev.ps1；加 -StopMySql 连 MySQL 一起停
+```
+
+### 5. 验证
+
+```powershell
+curl.exe http://127.0.0.1:8000/api/v1/health     # {"status":"ok","database":"ok"}
+npm run smoke                                    # 43 端点端到端冒烟，应输出 57 passed, 0 failed
+```
+
+默认管理员（首次 `seed.py` 生成，**上线前务必改掉**）：
+
+```
+用户名：admin
+口令：  PurinAdmin!2026
+```
+
+---
+
+## 四、数据库
+
+本地库与账号已就绪：
+
+- 库：`purin_blog`（`utf8mb4` / `utf8mb4_0900_ai_ci`）
+- 账号：`purin`@`localhost`，仅授权 `purin_blog.*`
+- `lower_case_table_names=1`（Windows 默认），因此**所有表名一律小写**，迁移到 Linux 生产（该值为 0）也不会出问题
+
+九张表：`users` `posts` `tags` `post_tags` `media` `comments` `page_views` `friend_links` `site_settings`。
+
+`posts` 上有全文索引：
+
+```sql
+FULLTEXT KEY ft_post (title, summary, content_md) WITH PARSER ngram
+```
+
+中文搜索依赖 MySQL 的 `ngram` 分词插件（`ngram_token_size=2`），建库时需确认插件为 `ACTIVE`：
+
+```sql
+SHOW PLUGINS;   -- 找 ngram
+```
+
+---
+
+## 五、门禁开关（私有 ↔ 公开）
+
+三个开关共同决定匿名访客能做什么：
+
+```
+anonymous_read_allowed  = SITE_PUBLIC AND ALLOW_ANONYMOUS_READ
+anonymous_write_allowed = SITE_PUBLIC AND ALLOW_ANONYMOUS_WRITE
+```
+
+`SITE_PUBLIC=false` 时**永远**私有，后两个开关无效。
+
+**私有阶段（默认）的表现**
+
+| 请求 | 结果 |
+| --- | --- |
+| `GET /api/v1/posts` 等全部只读接口 | `401 Unauthorized` |
+| `POST /api/v1/comments` | `401` |
+| `/rss.xml` `/atom.xml` `/sitemap.xml` | `401` |
+| `/robots.txt` | `User-agent: *` + `Disallow: /` |
+| 页面 `<head>` | 无 `<link rel="alternate" type="application/rss+xml">` |
+| 前端路由 | 未登录一律重定向 `/login`（首屏前完成会话解析，无内容闪屏） |
+| 后台 `/admin/*` | 始终要求登录 |
+
+**开放顺序（不可颠倒）**
+
+1. `.env` 里 `SITE_PUBLIC=true` → 重启
+2. `ALLOW_ANONYMOUS_READ=true` → 重启
+3. 需要匿名评论再加 `ALLOW_ANONYMOUS_WRITE=true`
+4. 最后由部署层移除边缘访问控制
+
+回滚按相反顺序即可。后台「设置 → 访问门禁」会只读显示当前三项状态。
+
+---
+
+## 六、常用命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm start` | 起 MySQL（按需）+ API + Vite |
+| `npm stop` | 停 API + Vite（`-StopMySql` 连 MySQL） |
+| `npm run dev:api` | 只起 API（`--reload`） |
+| `npm run dev:web` | 只起 Vite（默认 5173，可 `-- --port 5180`） |
+| `npm run build` | `vue-tsc -b` 类型检查 + `vite build` 产物到 `frontend/dist` |
+| `npm run smoke` | 端到端冒烟测试（需 API 已启动） |
+| `npm run backup` | 备份库 + 媒体 + `.env` 模板到 `backups/*.zip` |
+| `npm run restore` | 从最新备份恢复（`-Backup <zip>`、`-Force`、`-ReplaceMedia`） |
+| `npm run check:disk` | 磁盘占用检查（>85% 告警，退出码 1） |
+
+后端单独调试：
+
+```powershell
+cd backend
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+uv run python -m scripts.rerender_posts     # 改了 Markdown 渲染器后重刷历史文章的 content_html
+```
+
+---
+
+## 七、备份与恢复
+
+### 手动
+
+```powershell
+npm run backup                 # → backups\purin_blog_YYYYMMDD-HHmmss.zip
+npm run restore                # 恢复最新一份（会先 TRUNCATE 九张表）
+```
+
+备份包内容：`db.sql`（结构 + 数据）、`media\`（原图与缩略图）、`.env.example`、`manifest.json`（各表行数，恢复后逐表核对）。
+
+### 自动（已注册）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
+```
+
+注册两个当前用户计划任务（无需管理员）：
+
+| 任务名 | 频率 | 作用 |
+| --- | --- | --- |
+| `PurinBlog-Backup` | 每日 03:00 | 备份 + `-Keep 7` 轮转 |
+| `PurinBlog-DiskCheck` | 每小时 | 磁盘 / 媒体目录 / 备份新鲜度告警 |
+
+移除：`scripts\register-tasks.ps1 -Remove`。
+
+> 恢复演练已验证：备份 → `TRUNCATE` 九张表 → 恢复 → 8 张表行数逐项一致。
+
+---
+
+## 八、日志与排错
+
+| 位置 | 内容 |
+| --- | --- |
+| `data/logs/app.log` | 应用日志（JSON 行，含 `request_id` / `method` / `path` / `status` / `duration_ms` / `client`） |
+| `data/logs/slow.log` | 慢查询（>250 ms 的 SQL，含语句与耗时） |
+| `data/uvicorn.log` / `data/uvicorn.err.log` | API 进程标准输出/错误 |
+| `data/vite.log` / `data/vite.err.log` | Vite dev server 日志 |
+
+单次请求定位：从浏览器响应头拿 `X-Request-ID`，在 `app.log` 里 `Select-String` 该值即可还原整条链路。
+
+常见问题：
+
+| 现象 | 处理 |
+| --- | --- |
+| `Can't connect to MySQL` | `npm start` 会尝试拉起；也可手动 `Start-Process 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe' -ArgumentList '--defaults-file="C:\ProgramData\MySQL\MySQL Server 8.0\my.ini"'` |
+| 端口被占 | `npm stop` 后重试；API 默认 8000、Vite 5173 |
+| `ModuleNotFoundError` | 停掉 uvicorn 后 `uv sync`（运行中的 venv 不能被重建） |
+| 中文搜不到 | 确认 `ngram` 插件 ACTIVE、`ngram_token_size=2`；单字查询走 LIKE 兜底 |
+| 上传 415 | 只接受 PNG/JPEG/GIF/WebP/BMP，按文件头魔数校验，改扩展名无效 |
+| 上传 413 | 默认上限 10 MB（`MAX_UPLOAD_MB`） |
+
+---
+
+## 九、安全与可访问性
+
+- 富文本：markdown-it（`html:false`）+ bleach 白名单，`<script>`、`on*=` 属性、`javascript:` 协议全部剥离
+- 评论：服务端 `html.escape()` 后把换行转 `<br>`，前端 `v-html` 渲染也安全
+- 上传：文件头魔数校验 + Pillow 重编码（顺带去掉 EXIF）
+- 认证：Argon2id；连续 5 次失败锁定 15 分钟；refresh token 轮换，登出即吊销
+- 限流：登录 10 次/分钟、评论 5 次/分钟（按客户端 IP 滑动窗口，超限 429 + `Retry-After`）
+- 生产环境（`APP_ENV=production`）自动关闭 `/docs`、`/redoc`、`/openapi.json`
+- 可访问性：全站键盘可达、`:focus-visible` 焦点环、正文对比度 ≥ 4.5:1（`--c-ink-muted` 专为小字号文字准备）
+- Lighthouse（首页，本地私有模式）：Performance 100 / Accessibility 100 / Best Practices 100 / SEO 63（SEO 扣分来自私有模式 `robots: Disallow: /`，开放后回升）
+
+---
+
+## 十、验收记录
+
+| 项目 | 结果 |
+| --- | --- |
+| 端到端冒烟（43 端点） | 57 passed / 0 failed |
+| 前端类型检查 + 构建 | `vue-tsc -b` 通过；`vite build` ✓ |
+| 私有门禁 | 只读接口 401、feed 401、`robots.txt` Disallow、head 无 RSS alternate |
+| 公开模式（演练后已回滚） | 匿名只读 200、匿名写仍 401、robots 带 Sitemap |
+| 阅读数去重 | 同 IP 1 小时内 10 次刷新，`view_count` 只 +1，`page_views` 仅存 sha256 |
+| 备份恢复 | 删库后完整恢复，行数逐表一致 |
+| 磁盘告警 | >85% 退出码 1（实测 E: 87.7% 触发） |
+| 计划任务 | `PurinBlog-Backup` / `PurinBlog-DiskCheck` 均 Ready |
+| 视觉 | tokens 唯一真源（零硬编码色值）、390px 无溢出、深色无白底残留、减弱动效全关 |
+
+---
+
+## 十一、说明
+
+- 本项目按计划书实现到 **M7（本机完整运行）**；第 8 章的 U 盘便携运行（M8）不在本次范围（需要真实 U 盘与换机实测）。
+- 示例文章、示例封面、示例友链仅用于演示，后台可随时删除或替换。
+- 站点名称、副标题、页脚、ICP、社交链接等全部在后台「设置」里改，**代码中没有任何域名或站点名硬编码**。
