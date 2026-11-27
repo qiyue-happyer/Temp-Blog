@@ -2,6 +2,7 @@
 import { RouterLink } from 'vue-router'
 
 import type { PostListItem } from '@/api/types'
+import CoverPlaceholder from './CoverPlaceholder.vue'
 import PostMeta from './PostMeta.vue'
 import TagPill from './TagPill.vue'
 
@@ -24,6 +25,13 @@ withDefaults(defineProps<{ post: PostListItem; compact?: boolean }>(), { compact
         alt=""
         loading="lazy"
         decoding="async"
+      />
+      <CoverPlaceholder
+        v-else-if="!compact"
+        class="post-card__cover-ph"
+        :seed="post.slug"
+        :glyph="post.title"
+        radius="sm"
       />
       <h2 class="post-card__title">
         <span v-if="post.is_pinned" aria-label="置顶" title="置顶">📌 </span>{{ post.title }}

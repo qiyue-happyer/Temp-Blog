@@ -6,6 +6,7 @@ import { postsApi, tagsApi } from '@/api'
 import { errorMessage } from '@/api/http'
 import type { PostPayload, PostStatus, Tag } from '@/api/types'
 import AppModal from '@/components/AppModal.vue'
+import CoverPlaceholder from '@/components/CoverPlaceholder.vue'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import MediaPicker from '@/components/MediaPicker.vue'
 import { useToastStore } from '@/stores/toast'
@@ -317,6 +318,11 @@ function confirmLeave(): void {
           <header class="admin-panel__head"><h2>封面</h2></header>
           <div class="admin-panel__body stack-2">
             <img v-if="form.cover_url" :src="form.cover_url" alt="封面预览" class="cover-preview" />
+            <!-- 没有封面时预览的就是前台会看到的渐变占位符，省得作者猜 -->
+            <div v-else class="cover-fallback">
+              <CoverPlaceholder :seed="form.slug || form.title" :glyph="form.title" radius="sm" />
+              <p class="cover-fallback__note">未设置封面时自动使用渐变占位图</p>
+            </div>
             <div class="row" style="gap: 8px">
               <button class="btn btn--ghost btn--sm" type="button" @click="pickerOpen = true">
                 选择图片
@@ -438,6 +444,11 @@ function confirmLeave(): void {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: var(--r-sm);
+}
+.cover-fallback__note {
+  margin-top: var(--s-1);
+  font-size: 12px;
+  color: var(--c-ink-muted);
 }
 .tag-cloud {
   display: flex;

@@ -232,6 +232,11 @@
   background: var(--c-bg-alt);
 }
 
+/* 无封面时的渐变占位符：与真实封面占同一块版面，避免卡片塌陷 */
+.post-card__cover-ph {
+  margin-bottom: var(--s-3);
+}
+
 .post-card__title {
   font-family: var(--font-display);
   font-size: 22px;

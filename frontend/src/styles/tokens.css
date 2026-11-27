@@ -64,6 +64,21 @@
     radial-gradient(40% 50% at 75% 60%, rgba(175, 82, 222, 0.08), transparent 70%);
   /* Hero 渐变的淡入遮罩：裁切边上不再出现硬切 */
   --mask-hero-fade: linear-gradient(to bottom, transparent 14%, #000 46%);
+  /* 无封面文章的渐变占位符：低饱和对角纸色，按 slug 稳定挑选其中一套 */
+  --cov-1-a: #c9dbf4;
+  --cov-1-b: #e4e1f3;
+  --cov-2-a: #f2ddcb;
+  --cov-2-b: #f3ebe1;
+  --cov-3-a: #cfe6dd;
+  --cov-3-b: #e0eff2;
+  --cov-4-a: #e7dcec;
+  --cov-4-b: #f2e5e9;
+  --cov-5-a: #dfe3ea;
+  --cov-5-b: #eaeef4;
+  --cov-6-a: #f1e3c9;
+  --cov-6-b: #e8e7dc;
+  --cov-blob: #ffffff;
+  --cov-glyph: rgba(29, 29, 31, 0.1);
 
   /* ---------- 圆角 ---------- */
   --r-sm: 10px;
@@ -152,6 +167,21 @@
     --link-underline: rgba(41, 151, 255, 0.35);
     --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
     --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.55);
+    /* 深色下的占位符：压暗、去饱和，避免在纯黑背景上跳出来 */
+    --cov-1-a: #21344d;
+    --cov-1-b: #2c2a3f;
+    --cov-2-a: #3d3026;
+    --cov-2-b: #322f2a;
+    --cov-3-a: #20362f;
+    --cov-3-b: #23383c;
+    --cov-4-a: #322a3a;
+    --cov-4-b: #382c31;
+    --cov-5-a: #262b33;
+    --cov-5-b: #2b3038;
+    --cov-6-a: #38301f;
+    --cov-6-b: #2f2f2a;
+    --cov-blob: #ffffff;
+    --cov-glyph: rgba(245, 245, 247, 0.1);
   }
 }
 
@@ -179,6 +209,20 @@ html[data-theme="light"] {
   --link-underline: rgba(0, 102, 204, 0.3);
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.06);
   --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.1);
+  --cov-1-a: #c9dbf4;
+  --cov-1-b: #e4e1f3;
+  --cov-2-a: #f2ddcb;
+  --cov-2-b: #f3ebe1;
+  --cov-3-a: #cfe6dd;
+  --cov-3-b: #e0eff2;
+  --cov-4-a: #e7dcec;
+  --cov-4-b: #f2e5e9;
+  --cov-5-a: #dfe3ea;
+  --cov-5-b: #eaeef4;
+  --cov-6-a: #f1e3c9;
+  --cov-6-b: #e8e7dc;
+  --cov-blob: #ffffff;
+  --cov-glyph: rgba(29, 29, 31, 0.1);
 }
 
 html[data-theme="dark"] {
@@ -207,6 +251,20 @@ html[data-theme="dark"] {
   --link-underline: rgba(41, 151, 255, 0.35);
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
   --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.55);
+  --cov-1-a: #21344d;
+  --cov-1-b: #2c2a3f;
+  --cov-2-a: #3d3026;
+  --cov-2-b: #322f2a;
+  --cov-3-a: #20362f;
+  --cov-3-b: #23383c;
+  --cov-4-a: #322a3a;
+  --cov-4-b: #382c31;
+  --cov-5-a: #262b33;
+  --cov-5-b: #2b3038;
+  --cov-6-a: #38301f;
+  --cov-6-b: #2f2f2a;
+  --cov-blob: #ffffff;
+  --cov-glyph: rgba(245, 245, 247, 0.1);
 }
 
 /* 主题切换时不要闪白 */

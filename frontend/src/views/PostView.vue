@@ -7,6 +7,7 @@ import { errorMessage } from '@/api/http'
 import type { AdjacentPosts, Comment, PostDetail, PostListItem } from '@/api/types'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import CommentTree from '@/components/CommentTree.vue'
+import CoverPlaceholder from '@/components/CoverPlaceholder.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import MarkdownBody from '@/components/MarkdownBody.vue'
 import PageShell from '@/components/PageShell.vue'
@@ -136,6 +137,13 @@ watch(slug, (value) => {
           fetchpriority="high"
           decoding="async"
         />
+        <CoverPlaceholder
+          v-else
+          class="post-cover-ph"
+          :seed="post.slug"
+          :glyph="post.title"
+          radius="lg"
+        />
       </header>
 
       <div class="post-layout">
@@ -188,6 +196,10 @@ watch(slug, (value) => {
   aspect-ratio: 16 / 9;
   max-height: 460px;
   object-fit: cover;
+}
+/* 无封面时的渐变占位符：与真实封面同宽同位，标题不会被孤立在一大片留白里 */
+.post-cover-ph {
+  margin-top: var(--s-3);
 }
 .post-main {
   min-width: 0;
