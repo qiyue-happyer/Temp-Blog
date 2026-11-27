@@ -327,4 +327,5 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 
 - 本项目按计划书实现到 **M7（本机完整运行）**；第 8 章的 U 盘便携运行（M8）不在本次范围（需要真实 U 盘与换机实测）。
 - 示例文章、示例封面、示例友链仅用于演示，后台可随时删除或替换。
+- 文章没有设置封面时，列表与详情页会自动用一张渐变占位图（`frontend/src/components/CoverPlaceholder.vue`）：纯 CSS、无额外请求、不产生 CLS，配色由 slug 稳定派生，同一篇永远是同一张；深色模式单独一套更暗的色值。
 - 站点名称、副标题、页脚、ICP、社交链接等全部在后台「设置」里改，**代码中没有任何域名或站点名硬编码**。
