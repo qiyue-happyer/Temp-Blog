@@ -1,0 +1,163 @@
+"""FastAPI application assembly: middleware, routers, SPA hosting."""
+
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.base import BaseHTTPMiddleware
+
+from app.api.v1 import auth, comments, feed, health, media, posts, search, site, tags
+from app.core.config import settings
+from app.core.logging import request_id_var, setup_logging
+from app.core.ratelimit import install_rate_limit
+from app.services.markdown import pygments_css
+
+logger = logging.getLogger("app")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    setup_logging(settings.log_level, settings.log_dir)
+    settings.media_root.mkdir(parents=True, exist_ok=True)
+    logger.info(
+        "startup env=%s public=%s anon_read=%s",
+        settings.app_env,
+        settings.site_public,
+        settings.anonymous_read_allowed,
+    )
+    yield
+    logger.info("shutdown")
+
+
+class RequestContextMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+        token = request_id_var.set(rid)
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        finally:
+            duration = (time.perf_counter() - started) * 1000
+            path = request.url.path
+            if not path.startswith(("/assets/", "/media/")):
+                logger.info(
+                    "request",
+                    extra={
+                        "method": request.method,
+                        "path": path,
+                        "duration_ms": round(duration, 2),
+                        "client": request.client.host if request.client else "-",
+                    },
+                )
+            request_id_var.reset(token)
+        response.headers["X-Request-ID"] = rid
+        return response
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
+        )
+        return response
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Blog API",
+        version="1.0.0",
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url="/redoc" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestContextMiddleware)
+    install_rate_limit(app)
+
+    api_prefix = "/api/v1"
+    for module in (auth, posts, tags, comments, media, site, search, health, feed):
+        app.include_router(module.router, prefix=api_prefix)
+    # RSS / Atom / sitemap / robots live at the site root, not under /api/v1.
+    app.include_router(feed.public_router)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException):
+        detail = exc.detail
+        if isinstance(detail, dict) and "detail" in detail:
+            detail = detail["detail"]
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": detail, "request_id": request_id_var.get()},
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "请求参数不合法", "errors": exc.errors(), "request_id": request_id_var.get()},
+        )
+
+    @app.get("/api/v1/meta/theme.css", include_in_schema=False)
+    async def theme_css():
+        from fastapi.responses import PlainTextResponse
+
+        return PlainTextResponse(pygments_css(), media_type="text/css")
+
+    # --- media files -------------------------------------------------------
+    settings.media_root.mkdir(parents=True, exist_ok=True)
+    app.mount(
+        settings.media_url,
+        StaticFiles(directory=str(settings.media_root), check_dir=False),
+        name="media",
+    )
+
+    # --- SPA hosting -------------------------------------------------------
+    dist = settings.frontend_dist
+    if dist.exists() and (dist / "index.html").exists():
+        assets = dist / "assets"
+        if assets.exists():
+            app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        async def spa(full_path: str):
+            candidate = (dist / full_path).resolve()
+            try:
+                candidate.relative_to(dist.resolve())
+            except ValueError:
+                return JSONResponse(status_code=404, content={"detail": "Not Found"})
+            if full_path and candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(dist / "index.html")
+    else:
+
+        @app.get("/", include_in_schema=False)
+        async def root():
+            return {
+                "service": "blog-api",
+                "hint": "前端尚未构建：pnpm build 后重试，或访问 Vite dev server。",
+                "docs": "/docs" if settings.docs_enabled else None,
+            }
+
+    return app
+
+
+app = create_app()

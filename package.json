@@ -1,0 +1,20 @@
+{
+  "name": "purin-blog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "个人博客：FastAPI + Vue 3 全栈实现",
+  "scripts": {
+    "dev:api": "node scripts/npm-api.mjs",
+    "dev:web": "node scripts/npm-web.mjs",
+    "build": "node scripts/npm-build.mjs",
+    "start": "powershell -ExecutionPolicy Bypass -File scripts/start-dev.ps1",
+    "stop": "powershell -ExecutionPolicy Bypass -File scripts/stop-dev.ps1",
+    "backup": "powershell -ExecutionPolicy Bypass -File scripts/backup.ps1",
+    "restore": "powershell -ExecutionPolicy Bypass -File scripts/restore.ps1 -Latest -Force",
+    "smoke": "node scripts/npm-smoke.mjs",
+    "check:disk": "powershell -ExecutionPolicy Bypass -File scripts/check-disk.ps1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

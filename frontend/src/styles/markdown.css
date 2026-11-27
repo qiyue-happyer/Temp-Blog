@@ -1,0 +1,193 @@
+/* ------------------------------------------------------------------
+   Markdown body - article content typography (spec 6.5).
+   Imported after base.css, before components.css.
+   ------------------------------------------------------------------ */
+/* ============ 正文排版（MarkdownBody） ============ */
+
+.markdown-body {
+  font-size: var(--fs-body-reading);
+  line-height: var(--lh-body-reading);
+  color: var(--c-ink);
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.markdown-body > * + * {
+  margin-top: 1.4em;
+}
+
+.markdown-body p {
+  margin: 1.4em 0;
+}
+
+.markdown-body h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-2);
+  line-height: var(--lh-title-2);
+  letter-spacing: var(--ls-title-2);
+  font-weight: 600;
+  margin: 48px 0 16px;
+  scroll-margin-top: 72px;
+}
+
+.markdown-body h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-headline);
+  line-height: var(--lh-headline);
+  letter-spacing: var(--ls-headline);
+  font-weight: 600;
+  margin: 32px 0 12px;
+  scroll-margin-top: 72px;
+}
+
+.markdown-body h4 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 24px 0 8px;
+}
+
+.markdown-body a {
+  color: var(--c-link);
+  text-decoration: underline;
+  text-decoration-color: var(--link-underline);
+  text-underline-offset: 3px;
+}
+
+.markdown-body a:hover {
+  text-decoration-color: currentColor;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  padding-left: 1.4em;
+  margin: 1.2em 0;
+}
+
+.markdown-body li {
+  list-style: disc;
+  margin: 0.4em 0;
+}
+
+.markdown-body ol > li {
+  list-style: decimal;
+}
+
+.markdown-body li > ul,
+.markdown-body li > ol {
+  margin: 0.4em 0;
+}
+
+.markdown-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--r-lg);
+  margin: 1.6em auto;
+  cursor: zoom-in;
+}
+
+.markdown-body blockquote {
+  margin: 1.6em 0;
+  padding: 2px 0 2px 20px;
+  border-left: 3px solid var(--c-accent);
+  color: var(--c-ink-secondary);
+}
+
+.markdown-body blockquote > *:first-child {
+  margin-top: 0;
+}
+
+.markdown-body blockquote > *:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body pre {
+  margin: 1.6em 0;
+  padding: 20px;
+  background: var(--c-bg-alt);
+  border-radius: var(--r-md);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-overflow-scrolling: touch;
+}
+
+.markdown-body pre code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+.markdown-body code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--c-bg-alt);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.6em 0;
+  font-size: 15px;
+  display: block;
+  overflow-x: auto;
+}
+
+.markdown-body th,
+.markdown-body td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--c-hairline);
+  text-align: left;
+}
+
+.markdown-body th {
+  font-weight: 600;
+  color: var(--c-ink-secondary);
+  font-size: 13px;
+}
+
+.markdown-body hr {
+  margin: var(--s-5) 0;
+}
+
+.markdown-body .code-block {
+  background: var(--c-bg-alt);
+  border-radius: var(--r-md);
+  border: none;
+}
+
+.markdown-body .code-block pre {
+  margin: 0;
+  background: none;
+  padding: 20px;
+}
+
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.markdown-body mark {
+  background: var(--c-mark-bg);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.markdown-body .task-item {
+  list-style: none;
+  margin-left: -1.2em;
+}
+
+.markdown-body .task-item input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  accent-color: var(--c-accent);
+}
+

@@ -1,0 +1,406 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+
+import { siteApi } from '@/api'
+import { errorMessage } from '@/api/http'
+import type { SiteConfig } from '@/api/types'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import MarkdownEditor from '@/components/MarkdownEditor.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useSiteStore } from '@/stores/site'
+import { useToastStore } from '@/stores/toast'
+import { applyDocumentTitle } from '@/utils/dom'
+
+const toast = useToastStore()
+const site = useSiteStore()
+const auth = useAuthStore()
+
+const SECTIONS = [
+  { id: 'general', label: '站点信息' },
+  { id: 'nav', label: '导航与社交' },
+  { id: 'about', label: '关于页' },
+  { id: 'account', label: '账号安全' },
+] as const
+
+const active = ref<(typeof SECTIONS)[number]['id']>('general')
+const loading = ref(true)
+const saving = ref(false)
+const aboutSaving = ref(false)
+const passwordSaving = ref(false)
+
+const form = reactive<SiteConfig>({
+  title: '',
+  subtitle: '',
+  description: '',
+  keywords: '',
+  footer_text: '',
+  copyright: '',
+  icp: '',
+  author: '',
+  avatar: '',
+  favicon: '',
+  default_og_image: '',
+  social_links: [],
+  nav_links: [],
+  theme: {},
+  posts_per_page: 8,
+  comments_enabled: true,
+  public: false,
+  allow_anonymous_read: false,
+  allow_anonymous_write: false,
+})
+
+const aboutMd = ref('')
+const aboutDirty = ref(false)
+
+const password = reactive({ old_password: '', new_password: '', confirm: '' })
+
+const gateHint = computed(() => {
+  if (!form.public) return 'SITE_PUBLIC=false：站点处于私有模式，只有登录后可见。'
+  if (!form.allow_anonymous_read) return 'SITE_PUBLIC=true 但 ALLOW_ANONYMOUS_READ=false：访客会被要求登录。'
+  return '站点已对外开放，访客可以匿名阅读。'
+})
+
+function fill(config: SiteConfig): void {
+  Object.assign(form, {
+    ...config,
+    social_links: config.social_links.map((item) => ({ ...item })),
+    nav_links: config.nav_links.map((item) => ({ ...item })),
+    theme: { ...config.theme },
+  })
+}
+
+async function load(): Promise<void> {
+  loading.value = true
+  try {
+    const [config, about] = await Promise.all([siteApi.config(), siteApi.about()])
+    fill(config)
+    site.applyConfig(config)
+    aboutMd.value = about.content_md
+    aboutDirty.value = false
+  } catch (error) {
+    toast.error(errorMessage(error, '设置加载失败'))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function save(): Promise<void> {
+  saving.value = true
+  try {
+    const payload: Partial<SiteConfig> = {
+      title: form.title,
+      subtitle: form.subtitle,
+      description: form.description,
+      keywords: form.keywords,
+      footer_text: form.footer_text,
+      copyright: form.copyright,
+      icp: form.icp,
+      author: form.author,
+      avatar: form.avatar,
+      favicon: form.favicon,
+      default_og_image: form.default_og_image,
+      social_links: form.social_links,
+      nav_links: form.nav_links,
+      theme: form.theme,
+      posts_per_page: Number(form.posts_per_page) || 8,
+      comments_enabled: form.comments_enabled,
+    }
+    const saved = await siteApi.updateConfig(payload)
+    fill(saved)
+    site.applyConfig(saved)
+    toast.success('设置已保存')
+  } catch (error) {
+    toast.error(errorMessage(error, '保存失败'))
+  } finally {
+    saving.value = false
+  }
+}
+
+async function saveAbout(): Promise<void> {
+  aboutSaving.value = true
+  try {
+    await siteApi.updateAbout(aboutMd.value)
+    aboutDirty.value = false
+    toast.success('关于页已保存')
+  } catch (error) {
+    toast.error(errorMessage(error, '保存失败'))
+  } finally {
+    aboutSaving.value = false
+  }
+}
+
+async function changePassword(): Promise<void> {
+  if (password.new_password.length < 10) {
+    toast.error('新密码至少 10 位')
+    return
+  }
+  if (password.new_password !== password.confirm) {
+    toast.error('两次输入的新密码不一致')
+    return
+  }
+  passwordSaving.value = true
+  try {
+    await auth.changePassword(password.old_password, password.new_password)
+    password.old_password = ''
+    password.new_password = ''
+    password.confirm = ''
+    toast.success('密码已修改，请重新登录')
+  } catch (error) {
+    toast.error(errorMessage(error, '修改失败'))
+  } finally {
+    passwordSaving.value = false
+  }
+}
+
+function addNav(): void {
+  form.nav_links.push({ label: '', to: '' })
+}
+
+function removeNav(index: number): void {
+  form.nav_links.splice(index, 1)
+}
+
+function addSocial(): void {
+  form.social_links.push({ label: '', url: '' })
+}
+
+function removeSocial(index: number): void {
+  form.social_links.splice(index, 1)
+}
+
+function scrollToSection(id: string): void {
+  active.value = id as typeof active.value
+  const el = document.getElementById(`settings-${id}`)
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+watch(aboutMd, () => {
+  aboutDirty.value = true
+})
+
+onMounted(() => {
+  applyDocumentTitle('设置')
+  void load()
+})
+</script>
+
+<template>
+  <div class="admin-page">
+    <header class="admin-page-head">
+      <div>
+        <h1 class="admin-page-title">设置</h1>
+        <p class="t-caption c-tertiary" style="margin-top: 4px">{{ gateHint }}</p>
+      </div>
+      <button class="btn btn--sm" type="button" :disabled="saving" @click="save">
+        {{ saving ? '保存中…' : '保存设置' }}
+      </button>
+    </header>
+
+    <AppSkeleton v-if="loading" :rows="6" />
+
+    <div v-else class="settings-grid">
+      <nav class="settings-nav" aria-label="设置分区">
+        <button
+          v-for="section in SECTIONS"
+          :key="section.id"
+          class="settings-nav__item"
+          :class="{ 'is-active': active === section.id }"
+          type="button"
+          @click="scrollToSection(section.id)"
+        >
+          {{ section.label }}
+        </button>
+      </nav>
+
+      <div class="stack-3">
+        <section id="settings-general" class="admin-panel">
+          <header class="admin-panel__head"><h2>站点信息</h2></header>
+          <div class="admin-panel__body form-grid">
+            <div class="field">
+              <label class="field__label" for="cfg-title">站点名称</label>
+              <input id="cfg-title" v-model="form.title" class="input" type="text" maxlength="80" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-subtitle">副标题</label>
+              <input id="cfg-subtitle" v-model="form.subtitle" class="input" type="text" maxlength="120" />
+            </div>
+            <div class="field form-grid__full">
+              <label class="field__label" for="cfg-desc">站点描述</label>
+              <textarea id="cfg-desc" v-model="form.description" class="textarea" rows="2" maxlength="300" />
+            </div>
+            <div class="field form-grid__full">
+              <label class="field__label" for="cfg-keywords">关键词（逗号分隔）</label>
+              <input id="cfg-keywords" v-model="form.keywords" class="input" type="text" maxlength="300" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-author">作者</label>
+              <input id="cfg-author" v-model="form.author" class="input" type="text" maxlength="80" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-per-page">每页文章数</label>
+              <input id="cfg-per-page" v-model.number="form.posts_per_page" class="input" type="number" min="1" max="100" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-avatar">头像地址</label>
+              <input id="cfg-avatar" v-model="form.avatar" class="input" type="text" placeholder="/media/…" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-favicon">站点图标</label>
+              <input id="cfg-favicon" v-model="form.favicon" class="input" type="text" placeholder="/favicon.svg" />
+            </div>
+            <div class="field form-grid__full">
+              <label class="field__label" for="cfg-og">默认分享图</label>
+              <input id="cfg-og" v-model="form.default_og_image" class="input" type="text" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-copyright">版权信息</label>
+              <input id="cfg-copyright" v-model="form.copyright" class="input" type="text" maxlength="120" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-icp">备案号</label>
+              <input id="cfg-icp" v-model="form.icp" class="input" type="text" maxlength="120" />
+            </div>
+            <div class="field form-grid__full">
+              <label class="field__label" for="cfg-footer">页脚文案</label>
+              <input id="cfg-footer" v-model="form.footer_text" class="input" type="text" maxlength="200" />
+            </div>
+            <label class="check-row form-grid__full">
+              <input v-model="form.comments_enabled" type="checkbox" />
+              <span>开启文章评论</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="settings-nav" class="admin-panel">
+          <header class="admin-panel__head">
+            <h2>导航与社交</h2>
+            <span class="t-caption c-tertiary">导航最多五项，留空则用默认导航</span>
+          </header>
+          <div class="admin-panel__body stack-3">
+            <div class="stack-2">
+              <div class="row row--between">
+                <span class="field__label">导航链接</span>
+                <button class="link-btn" type="button" @click="addNav">添加一项</button>
+              </div>
+              <div v-for="(item, index) in form.nav_links" :key="`nav-${index}`" class="row" style="gap: 8px">
+                <input v-model="item.label" class="input" type="text" placeholder="名称" aria-label="导航名称" />
+                <input v-model="item.to" class="input" type="text" placeholder="/archive" aria-label="路径" />
+                <button class="link-btn link-btn--danger" type="button" @click="removeNav(index)">移除</button>
+              </div>
+              <p v-if="!form.nav_links.length" class="t-caption c-tertiary">当前使用默认导航。</p>
+            </div>
+
+            <div class="stack-2">
+              <div class="row row--between">
+                <span class="field__label">社交链接</span>
+                <button class="link-btn" type="button" @click="addSocial">添加一项</button>
+              </div>
+              <div v-for="(item, index) in form.social_links" :key="`social-${index}`" class="row" style="gap: 8px">
+                <input v-model="item.label" class="input" type="text" placeholder="名称" aria-label="社交名称" />
+                <input v-model="item.url" class="input" type="url" placeholder="https://" aria-label="社交地址" />
+                <button class="link-btn link-btn--danger" type="button" @click="removeSocial(index)">移除</button>
+              </div>
+              <p v-if="!form.social_links.length" class="t-caption c-tertiary">还没有社交链接。</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="settings-about" class="admin-panel">
+          <header class="admin-panel__head">
+            <h2>关于页</h2>
+            <button class="btn btn--ghost btn--sm" type="button" :disabled="aboutSaving" @click="saveAbout">
+              {{ aboutSaving ? '保存中…' : aboutDirty ? '保存关于页' : '已保存' }}
+            </button>
+          </header>
+          <div class="admin-panel__body">
+            <MarkdownEditor v-model="aboutMd" @save="saveAbout" />
+          </div>
+        </section>
+
+        <section id="settings-account" class="admin-panel">
+          <header class="admin-panel__head"><h2>账号安全</h2></header>
+          <div class="admin-panel__body form-grid">
+            <div class="field form-grid__full">
+              <label class="field__label" for="pwd-old">当前密码</label>
+              <input id="pwd-old" v-model="password.old_password" class="input" type="password" autocomplete="current-password" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="pwd-new">新密码（至少 10 位）</label>
+              <input id="pwd-new" v-model="password.new_password" class="input" type="password" autocomplete="new-password" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="pwd-confirm">确认新密码</label>
+              <input id="pwd-confirm" v-model="password.confirm" class="input" type="password" autocomplete="new-password" />
+            </div>
+            <div class="form-grid__full">
+              <button class="btn btn--sm" type="button" :disabled="passwordSaving" @click="changePassword">
+                {{ passwordSaving ? '提交中…' : '修改密码' }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-panel">
+          <header class="admin-panel__head"><h2>访问门禁</h2></header>
+          <div class="admin-panel__body stack-2">
+            <p class="t-caption c-secondary">{{ gateHint }}</p>
+            <ul class="gate-list">
+              <li>SITE_PUBLIC：<strong>{{ form.public ? 'true' : 'false' }}</strong></li>
+              <li>ALLOW_ANONYMOUS_READ：<strong>{{ form.allow_anonymous_read ? 'true' : 'false' }}</strong></li>
+              <li>ALLOW_ANONYMOUS_WRITE：<strong>{{ form.allow_anonymous_write ? 'true' : 'false' }}</strong></li>
+            </ul>
+            <p class="t-caption c-tertiary">
+              三项开关来自后端环境变量，需要修改 .env 后重启服务。开放顺序：SITE_PUBLIC → ALLOW_ANONYMOUS_READ。
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.settings-nav {
+  position: sticky;
+  top: 68px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: start;
+}
+.settings-nav__item {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  text-align: left;
+  font-size: 13px;
+  color: var(--c-ink-secondary);
+}
+.settings-nav__item:hover {
+  color: var(--c-ink);
+  background: var(--c-bg-alt);
+}
+.settings-nav__item.is-active {
+  background: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-card);
+  font-weight: 500;
+}
+.gate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--c-ink-secondary);
+  font-family: var(--font-mono);
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--c-ink-secondary);
+  height: 36px;
+}
+</style>
