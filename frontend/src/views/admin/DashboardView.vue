@@ -172,7 +172,7 @@ onMounted(() => {
 }
 .stat-card__value {
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 .dash-grid {
@@ -202,7 +202,7 @@ onMounted(() => {
 }
 .dash-list__title {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--c-ink);
   overflow: hidden;
   text-overflow: ellipsis;

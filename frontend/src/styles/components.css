@@ -31,7 +31,7 @@
 .site-nav__brand {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--c-ink);
   white-space: nowrap;
@@ -52,7 +52,7 @@
 
 .site-nav__link {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--c-ink-secondary);
 }
 
@@ -237,7 +237,7 @@
   font-size: 22px;
   line-height: 1.2;
   letter-spacing: -0.006em;
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: 6px;
 }
 
@@ -285,7 +285,7 @@
   background: var(--c-bg-alt);
   color: var(--c-ink-secondary);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.01em;
   transition: background var(--d-fast) var(--ease), color var(--d-fast) var(--ease);
 }
@@ -319,7 +319,7 @@
   gap: 10px;
   color: var(--c-ink-muted);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.01em;
 }
 
@@ -403,7 +403,7 @@
 .empty-state__title {
   font-size: 17px;
   color: var(--c-ink-secondary);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 /* ============ 表单 ============ */
@@ -416,7 +416,7 @@
 
 .field__label {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--c-ink-secondary);
 }
 
@@ -494,7 +494,7 @@
 
 .toc__title {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--c-ink-muted);
   margin-bottom: 12px;
@@ -567,7 +567,7 @@
   align-items: center;
   justify-content: center;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
   user-select: none;
 }
@@ -587,7 +587,7 @@
 
 .comment__author {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--c-ink);
 }
 
@@ -676,7 +676,7 @@
 .search-result__title {
   font-family: var(--font-display);
   font-size: 19px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.004em;
   margin-bottom: 4px;
   color: var(--c-ink);
@@ -711,7 +711,7 @@
   background: var(--c-bg-alt);
   color: var(--c-ink-secondary);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .share-bar__btn:hover {
@@ -753,7 +753,7 @@
 
 .post-nav__title {
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--c-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -839,7 +839,7 @@
 .modal__title {
   font-family: var(--font-display);
   font-size: 21px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.006em;
 }
 
@@ -949,7 +949,7 @@
   font-size: 32px;
   line-height: 1.12;
   letter-spacing: -0.008em;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   margin-bottom: 6px;
 }
@@ -993,7 +993,7 @@
   height: 40px;
   padding: 0 10px;
   margin-bottom: 10px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 14px;
   color: var(--c-ink);
   letter-spacing: -0.006em;
@@ -1007,7 +1007,7 @@
 .admin-sidebar__group {
   padding: 14px 10px 6px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--c-ink-muted);
@@ -1033,7 +1033,7 @@
 .admin-nav-item.is-active {
   background: var(--c-bg-alt);
   color: var(--c-ink);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .admin-nav-item__badge {
@@ -1045,7 +1045,7 @@
   background: var(--c-danger);
   color: var(--c-on-accent);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1098,7 +1098,7 @@
 .admin-page-title {
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.006em;
 }
 
@@ -1134,7 +1134,7 @@
   text-align: left;
   padding: 10px var(--s-3);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--c-ink-muted);
@@ -1158,7 +1158,7 @@
 }
 
 .data-table__title {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--c-ink);
   display: block;
   max-width: 380px;
@@ -1205,7 +1205,7 @@
   padding: 0 9px;
   border-radius: var(--r-pill);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
@@ -1269,7 +1269,7 @@
   padding: 0 14px;
   border-bottom: 1px solid var(--c-hairline);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--c-ink-muted);
@@ -1396,7 +1396,7 @@
 .settings-nav__item.is-active {
   background: var(--c-surface);
   color: var(--c-ink);
-  font-weight: 500;
+  font-weight: 400;
   box-shadow: var(--shadow-card);
 }
 

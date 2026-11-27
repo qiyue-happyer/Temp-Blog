@@ -127,7 +127,7 @@ hr {
   font-size: var(--fs-title-1);
   line-height: var(--lh-title-1);
   letter-spacing: var(--ls-title-1);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .t-title-2 {
@@ -135,7 +135,7 @@ hr {
   font-size: var(--fs-title-2);
   line-height: var(--lh-title-2);
   letter-spacing: var(--ls-title-2);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .t-headline {
@@ -143,7 +143,7 @@ hr {
   font-size: var(--fs-headline);
   line-height: var(--lh-headline);
   letter-spacing: var(--ls-headline);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .t-body {
@@ -165,7 +165,7 @@ hr {
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
   letter-spacing: var(--ls-caption);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .c-secondary {

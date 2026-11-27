@@ -102,7 +102,7 @@ onMounted(async () => {
   place-items: center;
   background: var(--c-bg-alt);
   color: var(--c-accent);
-  font-weight: 600;
+  font-weight: 700;
 }
 .link-card__body {
   min-width: 0;
@@ -111,7 +111,7 @@ onMounted(async () => {
   gap: 2px;
 }
 .link-card__name {
-  font-weight: 600;
+  font-weight: 700;
 }
 .link-card__desc {
   overflow: hidden;

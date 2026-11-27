@@ -102,7 +102,7 @@ watch(slug, (value) => {
 
 <template>
   <PageShell width="narrow">
-    <div v-if="loading" class="stack stack-3" style="padding-top: var(--s-5)">
+    <div v-if="loading" class="stack stack-3 post-loading">
       <AppSkeleton :rows="2" />
       <AppSkeleton :rows="6" />
     </div>
@@ -128,7 +128,14 @@ watch(slug, (value) => {
           :comment-count="post.comment_count"
           show-views
         />
-        <img v-if="post.cover_url" class="media post-cover" :src="post.cover_url" :alt="post.title" />
+        <img
+          v-if="post.cover_url"
+          class="media post-cover"
+          :src="post.cover_url"
+          :alt="post.title"
+          fetchpriority="high"
+          decoding="async"
+        />
       </header>
 
       <div class="post-layout">
@@ -151,6 +158,12 @@ watch(slug, (value) => {
 </template>
 
 <style scoped>
+.post-loading {
+  padding-top: var(--s-5);
+  /* 骨架屏期间把页脚顶到视口之外：正文加载完会把页面撑高，
+     若此时页脚还在首屏，它被推下去会被计成 CLS。 */
+  min-height: 120vh;
+}
 .post-view {
   display: flex;
   flex-direction: column;
@@ -170,6 +183,9 @@ watch(slug, (value) => {
 }
 .post-cover {
   margin-top: var(--s-3);
+  width: 100%;
+  /* 显式比例：图片加载前后都占位，避免 CLS（Lighthouse 会报 "Media element lacking an explicit size"）。 */
+  aspect-ratio: 16 / 9;
   max-height: 460px;
   object-fit: cover;
 }

@@ -405,7 +405,7 @@ function confirmLeave(): void {
   background: transparent;
   font-family: var(--font-display);
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.012em;
   line-height: 1.2;
 }

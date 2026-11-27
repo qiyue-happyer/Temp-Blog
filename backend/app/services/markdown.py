@@ -34,9 +34,15 @@ _TASK_ITEM = re.compile(r"<li>(?:<p>)?\[( |x|X)\]\s*")
 def _render_task_lists(html: str) -> str:
     def _box(match: re.Match[str]) -> str:
         checked = match.group(1).lower() == "x"
-        return f'<li class="task-item">' + (
-            '<input type="checkbox" checked disabled>' if checked else '<input type="checkbox" disabled>'
-        ) + " "
+        # 复选框是只读装饰：disabled + aria-label，既满足 a11y 的 label 审计，
+        # 也不会把任务列表变成可交互控件（否则键盘焦点会被吸走）。
+        state = "已完成" if checked else "未完成"
+        return (
+            '<li class="task-item">'
+            f'<input type="checkbox" aria-label="{state}"'
+            + (" checked" if checked else "")
+            + " disabled> "
+        )
 
     return _TASK_ITEM.sub(_box, html)
 
@@ -80,7 +86,7 @@ ALLOWED_ATTRS = {
     "code": ["class"],
     "span": ["class"],
     "pre": ["class"],
-    "input": ["type", "checked", "disabled"],
+    "input": ["type", "checked", "disabled", "aria-label"],
     "th": ["scope", "colspan", "rowspan"],
     "td": ["colspan", "rowspan"],
     "div": ["class"],
@@ -211,4 +217,12 @@ def extract_headings(tokens: list[Token]) -> list[dict]:  # pragma: no cover
 
 
 def pygments_css() -> str:
-    return HtmlFormatter(style="default").get_style_defs(".code-block")
+    """Highlighter theme, forced to the two-tier weight scale (400 / 600).
+
+    Pygments' default theme emphasises many token classes with ``bold``, which
+    introduces a third weight and pushes the article page past the "at most two
+    font weights per page" rule (spec 6.3). Emphasis inside code is already
+    carried by colour, so the weight declarations are dropped entirely.
+    """
+    css = HtmlFormatter(style="default").get_style_defs(".code-block")
+    return css.replace("; font-weight: bold", "").replace("font-weight: bold; ", "").replace("font-weight: bold", "")

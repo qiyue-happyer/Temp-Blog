@@ -265,7 +265,7 @@ watch(
   padding: 0 12px;
   border-radius: var(--r-pill);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--c-ink-secondary);
   background: var(--c-surface);
   transition: background var(--d-fast) var(--ease), color var(--d-fast) var(--ease);

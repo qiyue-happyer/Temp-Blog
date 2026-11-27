@@ -7,6 +7,7 @@ import { errorMessage } from '@/api/http'
 import type { PostListItem, Tag } from '@/api/types'
 import PageShell from '@/components/PageShell.vue'
 import Pagination from '@/components/Pagination.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import PostCard from '@/components/PostCard.vue'
 import PostList from '@/components/PostList.vue'
 import TagPill from '@/components/TagPill.vue'
@@ -97,14 +98,19 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
       </div>
     </section>
 
-    <section v-if="featured.length" class="section section--featured">
+    <section v-if="featured.length || loading" class="section section--featured">
       <div class="shell shell--content">
         <header class="section-head">
           <h2 class="t-title-2">精选</h2>
           <RouterLink to="/archive" class="section-head__more t-caption">查看全部 →</RouterLink>
         </header>
         <div class="featured-grid">
-          <PostCard v-for="post in featured" :key="post.id" :post="post" class="reveal" />
+          <template v-if="loading">
+            <div v-for="index in 2" :key="`featured-skeleton-${index}`" class="post-card">
+              <AppSkeleton :rows="3" />
+            </div>
+          </template>
+          <PostCard v-for="post in featured" v-else :key="post.id" :post="post" class="reveal" />
         </div>
       </div>
     </section>

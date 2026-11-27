@@ -246,7 +246,7 @@ onMounted(() => {
   border-radius: 50%;
   background: var(--c-bg-alt);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--c-ink-secondary);
 }
 .link-avatar img {
