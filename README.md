@@ -134,7 +134,7 @@ npm stop                  # 等价于 scripts\stop-dev.ps1；加 -StopMySql 连 
 
 ```powershell
 curl.exe http://127.0.0.1:8000/api/v1/health     # {"status":"ok","database":"ok"}
-npm run smoke                                    # 43 端点端到端冒烟，应输出 57 passed, 0 failed
+npm run smoke                                    # 43 端点（+1 后台按 ID 读取）端到端冒烟，应输出 57 passed, 0 failed
 ```
 
 默认管理员（首次 `seed.py` 生成，**上线前务必改掉**）：
@@ -308,7 +308,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 
 | 项目 | 结果 |
 | --- | --- |
-| 端到端冒烟（43 端点） | 57 passed / 0 failed |
+| 端到端冒烟（44 端点） | 57 passed / 0 failed |
 | 前端类型检查 + 构建 | `vue-tsc -b` 通过；`vite build` ✓ |
 | 私有门禁 | 只读接口 401、feed 401、`robots.txt` Disallow、head 无 RSS alternate |
 | 公开模式（演练后已回滚） | 匿名只读 200、匿名写仍 401、robots 带 Sitemap |
