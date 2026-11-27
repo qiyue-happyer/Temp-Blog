@@ -62,7 +62,7 @@ onBeforeUnmount(() => {
   <div class="page-shell">
     <a class="sr-only" href="#main">跳到主要内容</a>
     <SiteHeader />
-    <main id="main" ref="main" class="page-main">
+    <main id="main" ref="main" class="page-main" :class="{ 'page-main--bleed': bleed }">
       <div v-if="bleed">
         <slot />
       </div>
@@ -90,5 +90,13 @@ onBeforeUnmount(() => {
 .page-main {
   flex: 1;
   padding-top: var(--s-5);
+}
+/**
+ * Bleed views own their own top edge (the home hero paints a blurred radial
+ * wash). Keeping the 48px shell gap there left a band of plain background
+ * above the gradient, which read as a hard seam under the translucent nav.
+ */
+.page-main--bleed {
+  padding-top: 0;
 }
 </style>

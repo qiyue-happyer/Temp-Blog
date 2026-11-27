@@ -781,6 +781,13 @@
   font-size: 12px;
   line-height: 1.5;
 }
+/* The last section already contributes its own bottom rhythm on narrow screens. */
+@media (max-width: 734px) {
+  .site-footer {
+    margin-top: var(--s-6);
+    padding-top: var(--s-5);
+  }
+}
 
 .site-footer__inner {
   display: flex;

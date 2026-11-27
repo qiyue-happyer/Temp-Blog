@@ -168,6 +168,12 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   background: var(--gradient-hero);
   filter: blur(60px);
   pointer-events: none;
+  /**
+   * The wash is clipped by the hero box, so at the top edge it used to start at
+   * full strength and read as a tinted band under the nav. Ramping the opacity
+   * in from the edge turns that cut into a fade.
+   */
+  mask-image: linear-gradient(to bottom, transparent 14%, #000 46%);
 }
 .hero__inner {
   position: relative;
@@ -232,6 +238,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   }
   .hero {
     min-height: 60vh;
+    padding: 60px var(--s-3);
   }
 }
 </style>
