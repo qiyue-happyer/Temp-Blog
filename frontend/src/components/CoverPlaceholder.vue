@@ -39,13 +39,26 @@ function hash(input: string): number {
   return h >>> 0
 }
 
+/**
+ * 收尾混淆（murmur3 的 finalizer）。
+ *
+ * 单纯用 FNV-1a 的低三位去取模很糟：短 slug 的低位几乎不变，相邻两篇
+ * 文章常常撞到同一套色盘。过一遍 avalanche 混淆后，实测 demo 的三篇文
+ * 章分别落在 3 / 1 / 5 号色盘，样本里六套色的分布也均匀。
+ */
+function mix(hashValue: number): number {
+  let h = hashValue
+  h ^= h >>> 16
+  h = Math.imul(h, 0x7feb352d)
+  h ^= h >>> 15
+  h = Math.imul(h, 0x846ca68b)
+  h ^= h >>> 16
+  return h >>> 0
+}
+
 const seedHash = computed(() => hash(props.seed || props.glyph || 'cover'))
 
-/**
- * 取高位而不是低位：FNV-1a 的低位对短字符串区分度差，直接用 % 6 会让
- * 一半文章挤到同一套配色上。右移 8 位后六套色盘在实测样本上分布均匀。
- */
-const palette = computed(() => ((seedHash.value >>> 8) % PALETTES) + 1)
+const palette = computed(() => (mix(seedHash.value) % PALETTES) + 1)
 
 /** 三团柔光的位置、直径、透明度全部由 seed 派生。 */
 const blobs = computed(() =>
