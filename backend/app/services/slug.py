@@ -14,10 +14,13 @@ def slugify(text: str, fallback: str = "post") -> str:
 
     Latin text is normalised (NFKD) and hyphenated; CJK survives untouched so
     中文标题 keeps a readable slug instead of collapsing to ``post-1``.
+
+    When the title mixes CJK and Latin both halves are kept: ``Vue3 响应式原理``
+    becomes ``vue3-响应式原理`` instead of degrading to ``vue3``. Accents are
+    stripped for every input, so ``Café 手记`` still reads ``cafe-手记``.
     """
-    normalised = unicodedata.normalize("NFKD", text or "")
-    ascii_only = normalised.encode("ascii", "ignore").decode("ascii").lower()
-    candidate = ascii_only if ascii_only.strip() else (text or "").lower()
+    decomposed = unicodedata.normalize("NFKD", text or "").lower()
+    candidate = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     candidate = _SLUG_RE.sub("-", candidate).strip("-")
     candidate = re.sub(r"-{2,}", "-", candidate)
     if len(candidate) > 180:

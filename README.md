@@ -217,6 +217,7 @@ anonymous_write_allowed = SITE_PUBLIC AND ALLOW_ANONYMOUS_WRITE
 | `npm run backup` | 备份库 + 媒体 + `.env` 模板到 `backups/*.zip` |
 | `npm run restore` | 从最新备份恢复（`-Backup <zip>`、`-Force`、`-ReplaceMedia`） |
 | `npm run check:disk` | 磁盘占用检查（>85% 告警，退出码 1） |
+| `npm run e2e` | 浏览器端到端（需 API + 无头 Chrome 9222），验证编辑器保存链路 |
 
 后端单独调试：
 

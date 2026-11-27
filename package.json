@@ -12,6 +12,7 @@
     "backup": "powershell -ExecutionPolicy Bypass -File scripts/backup.ps1",
     "restore": "powershell -ExecutionPolicy Bypass -File scripts/restore.ps1 -Latest -Force",
     "smoke": "node scripts/npm-smoke.mjs",
+    "e2e": "node scripts/e2e-editor.mjs http://127.0.0.1:8000 --login admin PurinAdmin!2026",
     "check:disk": "powershell -ExecutionPolicy Bypass -File scripts/check-disk.ps1"
   },
   "engines": {
