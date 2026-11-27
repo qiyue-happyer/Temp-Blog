@@ -62,6 +62,8 @@
       transparent 70%
     ),
     radial-gradient(40% 50% at 75% 60%, rgba(175, 82, 222, 0.08), transparent 70%);
+  /* Hero 渐变的淡入遮罩：裁切边上不再出现硬切 */
+  --mask-hero-fade: linear-gradient(to bottom, transparent 14%, #000 46%);
 
   /* ---------- 圆角 ---------- */
   --r-sm: 10px;

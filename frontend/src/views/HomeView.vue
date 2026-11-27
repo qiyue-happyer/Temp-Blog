@@ -173,7 +173,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
    * full strength and read as a tinted band under the nav. Ramping the opacity
    * in from the edge turns that cut into a fade.
    */
-  mask-image: linear-gradient(to bottom, transparent 14%, #000 46%);
+  mask-image: var(--mask-hero-fade);
 }
 .hero__inner {
   position: relative;
