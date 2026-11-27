@@ -292,7 +292,15 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 - 限流：登录 10 次/分钟、评论 5 次/分钟（按客户端 IP 滑动窗口，超限 429 + `Retry-After`）
 - 生产环境（`APP_ENV=production`）自动关闭 `/docs`、`/redoc`、`/openapi.json`
 - 可访问性：全站键盘可达、`:focus-visible` 焦点环、正文对比度 ≥ 4.5:1（`--c-ink-muted` 专为小字号文字准备）
-- Lighthouse（首页，本地私有模式）：Performance 100 / Accessibility 100 / Best Practices 100 / SEO 63（SEO 扣分来自私有模式 `robots: Disallow: /`，开放后回升）
+- 排版：全站只用两档字重（400 正文 / 700 强调），代码高亮 CSS 由后端生成并`<link>`引入
+- Lighthouse（本地，公开模式实测）：
+
+  | 页面 | Performance | Accessibility | Best Practices | SEO | FCP | LCP | CLS |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 首页 `/` | 100 | 100 | 100 | 100 | 0.8s | 0.8s | 0 |
+  | 文章页 `/posts/:slug` | 98 | 100 | 100 | 100 | 0.9s | 2.5s | 0 |
+
+  私有模式下 SEO 固定 63，原因是 `robots.txt` 按要求 `Disallow: /`；`bf-cache` 为 Chrome 内部错误，无法从应用侧修复。
 
 ---
 
@@ -309,6 +317,9 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 磁盘告警 | >85% 退出码 1（实测 E: 87.7% 触发） |
 | 计划任务 | `PurinBlog-Backup` / `PurinBlog-DiskCheck` 均 Ready |
 | 视觉 | tokens 唯一真源（零硬编码色值）、390px 无溢出、深色无白底残留、减弱动效全关 |
+| 字重 | 阅读端 7 页 + 后台 8 页逐页探针，全部只用 400 / 700 两档 |
+| Lighthouse | 首页 100/100/100/100、文章页 98/100/100/100，CLS 0，首屏 LCP ≤ 2.5s |
+| 浏览器 e2e | 登录 → 新建文章 → 实时预览 → Ctrl+S → 路由跳转 → 刷新持久化 → 清理，9 项全过 |
 
 ---
 
