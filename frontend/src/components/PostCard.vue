@@ -10,12 +10,18 @@ withDefaults(defineProps<{ post: PostListItem; compact?: boolean }>(), { compact
 
 <template>
   <article class="post-card">
-    <RouterLink :to="`/posts/${post.slug}`" :aria-label="post.title">
+    <!--
+      No explicit aria-label: the link wraps the cover, the title and the
+      summary, so the accessible name is derived from that text. Overriding it
+      with just the title hid the visible summary from assistive tech and
+      tripped axe's label-content-name-mismatch rule.
+    -->
+    <RouterLink :to="`/posts/${post.slug}`">
       <img
         v-if="post.cover_url && !compact"
         class="post-card__cover"
         :src="post.cover_url"
-        :alt="post.title"
+        alt=""
         loading="lazy"
         decoding="async"
       />
