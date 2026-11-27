@@ -297,7 +297,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 
   | 页面 | Performance | Accessibility | Best Practices | SEO | FCP | LCP | CLS |
   | --- | --- | --- | --- | --- | --- | --- | --- |
-  | 首页 `/` | 100 | 100 | 100 | 100 | 0.8s | 0.8s | 0 |
+  | 首页 `/` | 100 | 100 | 100 | 100 | 0.9s | 0.9s | 0 |
   | 文章页 `/posts/:slug` | 98 | 100 | 100 | 100 | 0.9s | 2.5s | 0 |
 
   私有模式下 SEO 固定 63，原因是 `robots.txt` 按要求 `Disallow: /`；`bf-cache` 为 Chrome 内部错误，无法从应用侧修复。
@@ -316,9 +316,9 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 备份恢复 | 删库后完整恢复，行数逐表一致 |
 | 磁盘告警 | >85% 退出码 1（实测 E: 87.7% 触发） |
 | 计划任务 | `PurinBlog-Backup` / `PurinBlog-DiskCheck` 均 Ready |
-| 视觉 | tokens 唯一真源（零硬编码色值）、390px 无溢出、深色无白底残留、减弱动效全关 |
+| 视觉 | tokens 唯一真源（零硬编码色值）、390px 无溢出、深色无白底残留、减弱动效全关、首屏渐变与导航无缝衔接 |
 | 字重 | 阅读端 7 页 + 后台 8 页逐页探针，全部只用 400 / 700 两档 |
-| Lighthouse | 首页 100/100/100/100、文章页 98/100/100/100，CLS 0，首屏 LCP ≤ 2.5s |
+| Lighthouse | 首页 100/100/100/100、文章页 98/100/100/100，CLS 0，首屏 LCP ≤ 2.5s（唯一未满分为 Chrome 内部 `bf-cache`） |
 | 浏览器 e2e | 登录 → 新建文章 → 实时预览 → Ctrl+S → 路由跳转 → 刷新持久化 → 清理，9 项全过 |
 
 ---
