@@ -14,7 +14,10 @@
 param(
     [switch]$NoWeb,
     [string]$ApiPort = '8000',
-    [string]$WebPort = '5173'
+    [string]$WebPort = '5173',
+    # MySQL 安装位置可按机器覆盖（换机 / 便携包时传入，代码里不绑死盘符）
+    [string]$MySqlBin = $(if ($env:PURIN_MYSQL_BIN) { $env:PURIN_MYSQL_BIN } else { 'C:\Program Files\MySQL\MySQL Server 8.0\bin' }),
+    [string]$MyIni = $(if ($env:PURIN_MY_INI) { $env:PURIN_MY_INI } else { 'C:\ProgramData\MySQL\MySQL Server 8.0\my.ini' })
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,8 +26,7 @@ $backend = Join-Path $root 'backend'
 $frontend = Join-Path $root 'frontend'
 $dataDir = Join-Path $root 'data'
 $python = Join-Path $backend '.venv\Scripts\python.exe'
-$mysqld = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe'
-$myIni = 'C:\ProgramData\MySQL\MySQL Server 8.0\my.ini'
+$mysqld = Join-Path $MySqlBin 'mysqld.exe'
 
 function Write-Step($message) { Write-Host "[dev] $message" -ForegroundColor Cyan }
 function Test-Port($port) {

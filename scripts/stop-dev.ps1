@@ -8,7 +8,9 @@
 
 [CmdletBinding()]
 param(
-    [switch]$StopMySql
+    [switch]$StopMySql,
+    # MySQL 安装位置可按机器覆盖（同 start-dev.ps1）
+    [string]$MySqlBin = $(if ($env:PURIN_MYSQL_BIN) { $env:PURIN_MYSQL_BIN } else { 'C:\Program Files\MySQL\MySQL Server 8.0\bin' })
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,7 +58,7 @@ else { Write-Step 'Vite 未在运行' }
 
 # --- MySQL ----------------------------------------------------------------
 if ($StopMySql) {
-    $mysqladmin = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqladmin.exe'
+    $mysqladmin = Join-Path $MySqlBin 'mysqladmin.exe'
     if (Test-Path $mysqladmin) {
         $envFile = Join-Path $root 'backend\.env'
         $line = Get-Content $envFile | Where-Object { $_ -match '^\s*DATABASE_URL\s*=' } | Select-Object -First 1

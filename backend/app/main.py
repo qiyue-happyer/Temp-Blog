@@ -139,6 +139,11 @@ def create_app() -> FastAPI:
 
         @app.get("/{full_path:path}", include_in_schema=False)
         async def spa(full_path: str):
+            # API / docs / media 的未命中必须回 404，不能落到 index.html ——
+            # 否则前端会把一段 HTML 当 JSON 解析，错误信息全变成 parse error。
+            reserved = ("api/", "media/", "docs", "redoc", "openapi.json")
+            if full_path.startswith(reserved) or full_path in ("api", "media"):
+                return JSONResponse(status_code=404, content={"detail": "Not Found"})
             candidate = (dist / full_path).resolve()
             try:
                 candidate.relative_to(dist.resolve())
