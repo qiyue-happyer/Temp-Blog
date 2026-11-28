@@ -480,7 +480,8 @@
 
 .post-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  /* 目录在左（220px），正文在右；正文列拿到剩余宽度 */
+  grid-template-columns: 220px minmax(0, 1fr);
   gap: var(--s-6);
   align-items: start;
   max-width: var(--w-content);

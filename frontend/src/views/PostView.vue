@@ -102,7 +102,7 @@ watch(slug, (value) => {
 </script>
 
 <template>
-  <PageShell width="narrow">
+  <PageShell width="content">
     <div v-if="loading" class="stack stack-3 post-loading">
       <AppSkeleton :rows="2" />
       <AppSkeleton :rows="6" />
@@ -147,11 +147,11 @@ watch(slug, (value) => {
       </header>
 
       <div class="post-layout">
+        <TocSidebar :items="post.toc" />
         <div class="post-main">
           <MarkdownBody :html="post.content_html" />
           <ShareBar :url="canonical" :title="post.title" />
         </div>
-        <TocSidebar :items="post.toc" />
       </div>
 
       <PostNav :adjacent="adjacent" />
