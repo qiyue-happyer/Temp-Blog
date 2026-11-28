@@ -7,6 +7,15 @@
 #
 # Python 3.12 is required: asyncmy publishes cp312 wheels, and the project
 # pins `>=3.12,<3.13` in pyproject.toml.
+#
+# pillow is pinned to 12.2.0 rather than the 13.x that uv.lock resolves, on
+# purpose. Pillow 13 dropped its manylinux2014 (glibc 2.17) wheels: the 13.0.0
+# releases only ship manylinux_2_28+, so on a builder running an older base
+# image pip falls back to building the sdist, which then dies with
+# `RequiredDependencyException: zlib` (no libz/libjpeg headers in the image).
+# 12.2.0 is the newest release that still has a manylinux2014 wheel, so the
+# install stays a pure wheel download. Verified by installing this exact file
+# with `--only-binary :all:` on Linux and running app.services.media over it.
 
 fastapi==0.165.0
 uvicorn[standard]==0.54.0
@@ -20,7 +29,7 @@ argon2-cffi==25.1.0
 pyjwt==2.15.1
 markdown-it-py==4.3.0
 bleach==6.4.0
-pillow==13.0.0
+pillow==12.2.0
 pygments==2.21.0
 jinja2==3.1.6
 slowapi==0.1.10
