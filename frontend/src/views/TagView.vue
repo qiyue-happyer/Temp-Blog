@@ -51,7 +51,7 @@ async function load(target = 1): Promise<void> {
 }
 
 function changePage(target: number): void {
-  void load(target).then(() => window.scrollTo({ top: 0, behavior: 'smooth' }))
+  void load(target).then(() => window.scrollTo({ top: 0 }))
 }
 
 onMounted(() => void load(1))

@@ -59,7 +59,7 @@ async function loadPosts(target = 1): Promise<void> {
 }
 
 function changePage(target: number): void {
-  void loadPosts(target).then(() => window.scrollTo({ top: 0, behavior: 'smooth' }))
+  void loadPosts(target).then(() => window.scrollTo({ top: 0 }))
 }
 
 function applySeo(): void {

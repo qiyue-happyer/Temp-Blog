@@ -158,8 +158,10 @@ export const router = createRouter({
   routes,
   scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
+    // 仅锚点跳转保留平滑滚动；路由切换必须瞬时，否则长页面切换时整页平滑滚
+    // 动会与骨架屏→内容的替换叠加，看起来像导航在抖动。
     if (to.hash) return { el: to.hash, behavior: 'smooth' }
-    return { top: 0 }
+    return { top: 0, behavior: 'instant' as ScrollBehavior }
   },
 })
 
