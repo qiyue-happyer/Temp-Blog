@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 
 /** Renders server-produced, sanitized HTML with a click-to-zoom lightbox. */
 const props = defineProps<{ html: string }>()
@@ -19,22 +20,12 @@ function closeLightbox(): void {
   lightboxSrc.value = null
 }
 
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') closeLightbox()
-}
-
-watch(lightboxSrc, (value) => {
-  if (value) document.addEventListener('keydown', onKeydown)
-  else document.removeEventListener('keydown', onKeydown)
-})
-
 onMounted(() => {
   root.value?.addEventListener('click', openLightbox)
 })
 
 onBeforeUnmount(() => {
   root.value?.removeEventListener('click', openLightbox)
-  document.removeEventListener('keydown', onKeydown)
 })
 
 /** Scroll to an anchor produced by the server-side TOC. */
@@ -51,9 +42,13 @@ defineExpose({ scrollToAnchor })
 
 <template>
   <div ref="root" class="markdown-body" v-html="props.html" />
-  <Teleport to="body">
-    <div v-if="lightboxSrc" class="lightbox" @click="closeLightbox">
-      <img :src="lightboxSrc" alt="" />
-    </div>
-  </Teleport>
+  <DialogRoot :open="Boolean(lightboxSrc)" @update:open="(open: boolean) => !open && closeLightbox()">
+    <DialogPortal>
+      <DialogOverlay class="lightbox-mask" />
+      <DialogContent class="lightbox" @click="closeLightbox">
+        <DialogTitle class="sr-only">图片预览</DialogTitle>
+        <img :src="lightboxSrc ?? ''" alt="" />
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
 </template>

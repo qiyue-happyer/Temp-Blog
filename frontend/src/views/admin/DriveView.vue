@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { ProgressIndicator, ProgressRoot } from 'reka-ui'
 
 import { driveApi } from '@/api'
 import { errorMessage } from '@/api/http'
@@ -346,7 +347,14 @@ void load()
 
         <div v-if="uploading" class="drive-upload__progress">
           <span class="t-caption c-tertiary">{{ uploadName }} · {{ uploadProgress }}%</span>
-          <div class="progress-track"><div class="progress-fill" :style="{ width: `${uploadProgress}%` }" /></div>
+          <ProgressRoot
+            :model-value="uploadProgress"
+            :max="100"
+            :get-value-label="(value: number | null | undefined) => `上传进度 ${Math.round(value ?? 0)}%`"
+            class="progress-track"
+          >
+            <ProgressIndicator class="progress-fill" :style="{ width: `${uploadProgress}%` }" />
+          </ProgressRoot>
         </div>
       </div>
     </AppModal>

@@ -79,3 +79,10 @@ const spread = xs.length ? Math.max(...xs) - Math.min(...xs) : 0
 console.log(`\nlinksX spread across pages: ${Math.round(spread * 100) / 100}px`)
 ws.close()
 await fetch(`${CDP}/json/close/${target.id}`)
+
+// 退出码让 `npm run probe:nav` 能被脚本/CI 直接判定
+if (spread > 0.5) {
+  console.log(`FAIL 导航横向位移 ${Math.round(spread * 100) / 100}px（应为 0）`)
+  process.exit(1)
+}
+console.log('ALL OK 导航在所有页面上位置一致')

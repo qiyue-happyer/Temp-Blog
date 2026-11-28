@@ -1,7 +1,21 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import {
+  DialogClose,
+  DialogContent,
+  DialogOverlay,
+  DialogPortal,
+  DialogRoot,
+  DialogTitle,
+} from 'reka-ui'
+import { computed, useSlots } from 'vue'
 
-/** Accessible dialog: ESC closes, backdrop click closes, focus is trapped-ish. */
+/**
+ * Accessible modal built on Reka UI's Dialog primitive.
+ *
+ * Focus trap, ESC handling, body-scroll locking, outside-pointer guarding and
+ * focus restore are handled by the library; this file only supplies the
+ * Apple-style chrome and the app's `v-model:open` contract.
+ */
 const props = withDefaults(
   defineProps<{
     open: boolean
@@ -9,70 +23,52 @@ const props = withDefaults(
     wide?: boolean
     closable?: boolean
   }>(),
-  { wide: false, closable: true },
+  { title: '', wide: false, closable: true },
 )
 
 const emit = defineEmits<{ 'update:open': [value: boolean]; close: [] }>()
 
-const panel = ref<HTMLElement | null>(null)
+const slots = useSlots()
+/** A visible header exists when there is a title or a custom head slot. */
+const hasHead = computed(() => Boolean(props.title || slots.head))
 
-function close(): void {
-  if (!props.closable) return
-  emit('update:open', false)
-  emit('close')
+/** Reka emits a plain boolean; keep `closable=false` from being bypassed. */
+function onOpenChange(value: boolean): void {
+  if (!value && !props.closable) return
+  emit('update:open', value)
+  if (!value) emit('close')
 }
-
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') close()
-}
-
-watch(
-  () => props.open,
-  async (open) => {
-    if (open) {
-      document.addEventListener('keydown', onKeydown)
-      document.body.style.overflow = 'hidden'
-      await nextTick()
-      panel.value?.focus()
-    } else {
-      document.removeEventListener('keydown', onKeydown)
-      document.body.style.overflow = ''
-    }
-  },
-)
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
-})
 </script>
 
 <template>
-  <Teleport to="body">
-    <div v-if="open" class="modal-mask" @click.self="close">
-      <div
-        ref="panel"
-        class="modal"
-        :class="{ 'modal--wide': wide }"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="title"
-        tabindex="-1"
-      >
-        <header v-if="title || $slots.head" class="modal__head">
-          <h2 class="modal__title">{{ title }}</h2>
+  <DialogRoot :open="open" @update:open="onOpenChange">
+    <DialogPortal>
+      <DialogOverlay class="modal-mask" />
+      <DialogContent class="modal" :class="{ 'modal--wide': wide }">
+        <header v-if="hasHead" class="modal__head">
+          <DialogTitle class="modal__title">{{ title }}</DialogTitle>
           <slot name="head" />
-          <button v-if="closable" class="btn btn--icon" type="button" aria-label="关闭" @click="close">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <DialogClose v-if="closable" class="btn btn--icon" aria-label="关闭">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
-          </button>
+          </DialogClose>
         </header>
+        <!-- Reka warns without a DialogTitle; keep one for screen readers. -->
+        <DialogTitle v-else class="sr-only">{{ title || '对话框' }}</DialogTitle>
         <slot />
         <footer v-if="$slots.footer" class="modal__foot">
           <slot name="footer" />
         </footer>
-      </div>
-    </div>
-  </Teleport>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
 </template>

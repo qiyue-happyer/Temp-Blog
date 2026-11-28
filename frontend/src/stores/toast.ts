@@ -7,18 +7,22 @@ export interface ToastItem {
   id: number
   kind: ToastKind
   message: string
+  /** Milliseconds the toast stays up; Reka UI's ToastRoot owns the timer. */
+  duration: number
 }
 
 let seed = 0
 
-/** Minimal toast queue rendered by AppToast. */
+/**
+ * Toast queue rendered by `AppToast`. Dismissal timing is delegated to Reka UI
+ * so hover/focus pauses and swipe-to-close work without extra code here.
+ */
 export const useToastStore = defineStore('toast', () => {
   const items = ref<ToastItem[]>([])
 
   function push(message: string, kind: ToastKind = 'info', duration = 3200): void {
     const id = ++seed
-    items.value = [...items.value, { id, kind, message }]
-    window.setTimeout(() => dismiss(id), duration)
+    items.value = [...items.value, { id, kind, message, duration }]
   }
 
   function dismiss(id: number): void {

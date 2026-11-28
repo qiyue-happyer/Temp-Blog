@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import {
+  PaginationEllipsis,
+  PaginationList,
+  PaginationListItem,
+  PaginationNext,
+  PaginationPrev,
+  PaginationRoot,
+} from 'reka-ui'
 
+/** Thin wrapper over Reka's Pagination so call sites keep the old `page/pages/total` props. */
 const props = withDefaults(
   defineProps<{
     page: number
@@ -13,53 +22,38 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:page': [value: number] }>()
 
-/** Compact page list: first, last, and a window around the current page. */
-const items = computed<(number | 'gap')[]>(() => {
-  const total = Math.max(1, props.pages)
-  const current = Math.min(Math.max(1, props.page), total)
-  const span = props.window
-  const list: (number | 'gap')[] = []
-  const start = Math.max(2, current - span)
-  const end = Math.min(total - 1, current + span)
-
-  list.push(1)
-  if (start > 2) list.push('gap')
-  for (let index = start; index <= end; index += 1) list.push(index)
-  if (end < total - 1) list.push('gap')
-  if (total > 1) list.push(total)
-  return list
+const current = computed<number>({
+  get: () => props.page,
+  set: (value) => emit('update:page', value),
 })
-
-function go(target: number): void {
-  if (target < 1 || target > props.pages || target === props.page) return
-  emit('update:page', target)
-}
 </script>
 
 <template>
-  <nav v-if="pages > 1" class="pagination" aria-label="分页">
-    <button class="pagination__btn" :disabled="page <= 1" aria-label="上一页" @click="go(page - 1)">
-      ‹
-    </button>
-    <template v-for="(item, index) in items" :key="`${item}-${index}`">
-      <span v-if="item === 'gap'" class="pagination__btn" aria-hidden="true">…</span>
-      <button
-        v-else
-        class="pagination__btn"
-        :class="{ 'is-active': item === page }"
-        :aria-current="item === page ? 'page' : undefined"
-        @click="go(item)"
-      >
-        {{ item }}
-      </button>
-    </template>
-    <button
-      class="pagination__btn"
-      :disabled="page >= pages"
-      aria-label="下一页"
-      @click="go(page + 1)"
-    >
-      ›
-    </button>
-  </nav>
+  <PaginationRoot
+    v-if="pages > 1"
+    v-model:page="current"
+    :total="pages"
+    :items-per-page="1"
+    :sibling-count="window"
+    show-edges
+    aria-label="分页"
+    class="pagination"
+  >
+    <PaginationPrev class="pagination__btn" aria-label="上一页">‹</PaginationPrev>
+    <PaginationList v-slot="{ items }" class="pagination__list">
+      <template v-for="(item, index) in items" :key="index">
+        <PaginationEllipsis
+          v-if="item.type === 'ellipsis'"
+          class="pagination__btn pagination__btn--gap"
+        />
+        <PaginationListItem
+          v-else
+          :value="item.value"
+          class="pagination__btn"
+          :class="{ 'is-active': item.value === page }"
+        />
+      </template>
+    </PaginationList>
+    <PaginationNext class="pagination__btn" aria-label="下一页">›</PaginationNext>
+  </PaginationRoot>
 </template>
