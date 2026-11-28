@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import { driveApi } from '@/api'
 import { errorMessage } from '@/api/http'
@@ -208,10 +208,6 @@ async function confirmDelete(): Promise<void> {
     working.value = false
   }
 }
-
-onBeforeUnmount(() => {
-  // 没有需要释放的全局监听；占位以保持与其他视图一致的生命周期结构。
-})
 
 applyDocumentTitle('网盘')
 void load()
