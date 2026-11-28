@@ -1,0 +1,27 @@
+# Runtime dependencies, pinned to the versions this project was verified with.
+#
+# pyproject.toml stays the source of truth for local `uv` workflows; this file
+# exists so platforms that install with pip (Altare App Hosting and friends)
+# can `pip install -r backend/requirements.txt` without reading pyproject.toml.
+# Keep the two lists in sync when bumping a dependency.
+#
+# Python 3.12 is required: asyncmy publishes cp312 wheels, and the project
+# pins `>=3.12,<3.13` in pyproject.toml.
+
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+sqlalchemy[asyncio]==2.1.9
+asyncmy==0.2.18
+alembic==1.20.1
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-multipart==0.0.34
+argon2-cffi==25.1.0
+pyjwt==2.15.1
+markdown-it-py==4.3.0
+bleach==6.4.0
+pillow==13.0.0
+pygments==2.21.0
+jinja2==3.1.6
+slowapi==0.1.10
+linkify-it-py==2.2.0
