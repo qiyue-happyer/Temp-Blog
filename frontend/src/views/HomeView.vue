@@ -219,7 +219,9 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 }
 .featured-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* 卡片最宽 420px：只有一篇置顶时单卡居中，不再撑满半版 */
+  grid-template-columns: repeat(auto-fit, minmax(300px, 420px));
+  justify-content: center;
   gap: 24px;
   max-width: 980px;
   margin: 0 auto;
@@ -236,6 +238,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 @media (max-width: 734px) {
   .featured-grid {
     grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
   }
   .hero {
     min-height: 60vh;
