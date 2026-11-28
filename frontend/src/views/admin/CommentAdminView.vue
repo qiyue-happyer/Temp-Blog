@@ -276,7 +276,7 @@ watch(
   height: 28px;
   padding: 0 12px;
   border-radius: var(--r-pill);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--c-ink-secondary);
   background: var(--c-surface);

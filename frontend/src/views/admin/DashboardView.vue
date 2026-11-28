@@ -167,7 +167,7 @@ onMounted(() => {
   color: var(--c-ink);
 }
 .stat-card__label {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--c-ink-muted);
 }
 .stat-card__value {

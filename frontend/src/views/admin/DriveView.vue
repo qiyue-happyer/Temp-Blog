@@ -392,7 +392,7 @@ void load()
   height: 28px;
   padding: 0 12px;
   border-radius: var(--r-pill);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--c-ink-secondary);
   background: var(--c-surface);
@@ -408,7 +408,7 @@ void load()
 .filter-search .input {
   height: 32px;
   width: 200px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .drive-stats {
   display: grid;

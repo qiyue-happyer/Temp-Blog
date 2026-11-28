@@ -188,7 +188,7 @@ function onOpenChange(value: boolean): void {
 }
 .media-copy {
   color: var(--c-on-media);
-  font-size: 11px;
+  font-size: 13px;
   text-decoration: underline;
 }
 </style>

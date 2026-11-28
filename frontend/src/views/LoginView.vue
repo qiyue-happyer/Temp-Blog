@@ -64,7 +64,6 @@ onMounted(() => applyDocumentTitle('登录'))
           v-model="username"
           label="用户名"
           autocomplete="username"
-          placeholder="admin"
           required
         />
         <AppInput
@@ -72,7 +71,6 @@ onMounted(() => applyDocumentTitle('登录'))
           label="密码"
           type="password"
           autocomplete="current-password"
-          placeholder="••••••••"
           required
         />
         <p v-if="error" class="field__error" role="alert">{{ error }}</p>

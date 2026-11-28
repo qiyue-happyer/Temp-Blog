@@ -112,7 +112,7 @@ function onChange(event: Event): void {
 }
 
 .switch__desc {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--c-ink-muted);
 }
 </style>

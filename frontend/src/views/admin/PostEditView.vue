@@ -423,7 +423,7 @@ function confirmLeave(): void {
 .editor-slug {
   display: flex;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
   font-family: var(--font-mono);
 }
 .editor-slug-input {
@@ -431,7 +431,7 @@ function confirmLeave(): void {
   border: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--c-ink-secondary);
 }
 .editor-slug-input:focus {
@@ -447,7 +447,7 @@ function confirmLeave(): void {
 }
 .cover-fallback__note {
   margin-top: var(--s-1);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--c-ink-muted);
 }
 .tag-cloud {

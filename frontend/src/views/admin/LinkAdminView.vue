@@ -245,7 +245,7 @@ onMounted(() => {
   overflow: hidden;
   border-radius: 50%;
   background: var(--c-bg-alt);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--c-ink-secondary);
 }
