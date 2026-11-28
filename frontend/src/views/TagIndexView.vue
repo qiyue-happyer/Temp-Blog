@@ -93,7 +93,7 @@ onMounted(() => {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--c-accent);
+  background: var(--c-btn);
   opacity: 0.6;
 }
 </style>

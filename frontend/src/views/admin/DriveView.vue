@@ -484,7 +484,7 @@ void load()
 .progress-fill {
   height: 100%;
   border-radius: var(--r-pill);
-  background: var(--c-accent);
+  background: var(--c-btn);
   transition: width var(--d-fast) var(--ease);
 }
 

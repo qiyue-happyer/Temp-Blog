@@ -299,8 +299,8 @@
 }
 
 .tag-pill.is-active {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
+  background: var(--c-btn);
+  color: var(--c-on-btn);
 }
 
 .tag-pill__count {
