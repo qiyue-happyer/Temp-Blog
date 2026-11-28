@@ -218,7 +218,10 @@ async def update_post(
     else:
         post.published_at = payload.published_at
 
-    await svc.sync_tags(db, post, payload.tags)
+    # Only touch associations when the client actually supplied a tags field;
+    # omitting it must not wipe existing tags (PostUpdate.tags defaults to None).
+    if payload.tags is not None:
+        await svc.sync_tags(db, post, payload.tags)
     await db.commit()
     await db.refresh(post)
     return _detail(post, admin=True)

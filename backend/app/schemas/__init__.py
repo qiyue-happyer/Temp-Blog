@@ -103,7 +103,11 @@ class PostCreate(PostBase):
 
 
 class PostUpdate(PostBase):
-    pass
+    # None = this request did not mention tags; keep the existing associations.
+    # An explicit empty list still means "clear all tags".
+    # Inheriting PostBase's default_factory=list made *any* PUT that omitted
+    # tags wipe every post_tag association (sync_tags deletes before insert).
+    tags: list[str] | None = None
 
 
 class PostListItem(ORMModel):
