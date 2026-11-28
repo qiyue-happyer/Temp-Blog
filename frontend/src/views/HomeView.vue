@@ -8,7 +8,7 @@ import type { PostListItem, Tag } from '@/api/types'
 import PageShell from '@/components/PageShell.vue'
 import Pagination from '@/components/Pagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
-import PostCard from '@/components/PostCard.vue'
+import PostCardRow from '@/components/PostCardRow.vue'
 import PostList from '@/components/PostList.vue'
 import TagPill from '@/components/TagPill.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -101,19 +101,24 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
     </section>
 
     <section v-if="featured.length || loading" class="section section--featured">
-      <div class="shell shell--content">
+      <div class="shell shell--narrow">
         <header class="section-head">
           <h2 class="t-title-2">精选</h2>
           <!-- 归档只有站长能进，路人看不到入口 -->
           <RouterLink v-if="auth.isAuthenticated" to="/archive" class="section-head__more t-caption">查看全部 →</RouterLink>
         </header>
-        <div class="featured-grid">
+        <!--
+          Featured posts use the same horizontal row card as the latest list so
+          the pinned entry reads as a wide banner instead of a tall centred
+          card — the old grid left a lot of empty tinted space around it.
+        -->
+        <div class="stack stack-2">
           <template v-if="loading">
-            <div v-for="index in 2" :key="`featured-skeleton-${index}`" class="post-card">
+            <div v-for="index in 2" :key="`featured-skeleton-${index}`" class="post-card post-card--row">
               <AppSkeleton :rows="3" />
             </div>
           </template>
-          <PostCard v-for="post in featured" v-else :key="post.id" :post="post" class="reveal" />
+          <PostCardRow v-for="post in featured" v-else :key="post.id" :post="post" class="reveal" />
         </div>
       </div>
     </section>
@@ -209,6 +214,9 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 }
 .section--featured {
   background: var(--c-bg-alt);
+  /* Featured posts are a banner strip now, not a gallery: trim the vertical
+     rhythm so the tinted band hugs its content. */
+  padding: var(--s-6) 0;
 }
 .section-head {
   display: flex;
@@ -220,15 +228,6 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 .section-head__more {
   color: var(--c-link);
 }
-.featured-grid {
-  display: grid;
-  /* 卡片最宽 420px：只有一篇置顶时单卡居中，不再撑满半版 */
-  grid-template-columns: repeat(auto-fit, minmax(300px, 420px));
-  justify-content: center;
-  gap: 24px;
-  max-width: 980px;
-  margin: 0 auto;
-}
 .tag-cloud {
   display: flex;
   flex-wrap: wrap;
@@ -239,9 +238,8 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   border-top: 1px solid var(--c-hairline);
 }
 @media (max-width: 734px) {
-  .featured-grid {
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
+  .section--featured {
+    padding: var(--s-5) 0;
   }
   .hero {
     min-height: 60vh;

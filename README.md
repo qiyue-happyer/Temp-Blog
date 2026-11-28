@@ -348,6 +348,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 导航间距 | 每个链接带 `padding: 7px 12px`（胶囊底色需要留白），`.site-nav__links` 的 `gap` 相应收为 `--s-3`(24px)，**文字与文字之间仍是 48px**；1440px 实测标签间距精确 `[48,48,48]` |
 | 当前页胶囊 | `scripts/probe-nav-pill.mjs` 19 项全过：胶囊与激活项几何完全吻合（dx=0）、底色 `rgb(29,29,31)`、激活文字白、胶囊圆角 980px、未激活项透明次级灰、`transition` 只跑 `transform`/`width`（0.32s）；点「关于」后 90ms 采样 `translateX` 为 123.01（中途），最终停住——确认是「滑过去」而不是重新渲染。深色主题下胶囊自动反白 `rgb(245,245,247)`。文章页/搜索页没有激活项时胶囊留在原处并隐藏，**重新出现时靠 `:key` 换新节点重播 `pill-enter` 入场动画**——否则停在原 tab 上时位移为零，看起来就是「直接出现」 |
 | 导航常驻 | `scripts/probe-shell.mjs` 11 项全过：5 个阅读页都有且只有一个 header、登录页与后台不渲染阅读端 header、各页 `navX`/`brandX` 完全一致、`.page-shell` 顶边紧贴 48px 导航、404 短页面文档高度恰为视口高且页脚贴底 |
+| 首页版式 | 精选区与最新文章区都用左图右文的横向卡片（`PostCardRow`，168px 缩略图 + 右侧标题/两行摘要/meta/标签），不再有竖版大卡网格；精选区上下留白收到 `--s-6`(64px)，1440px 下两块卡片同为 652×157 且左边缘对齐（x=394），首页文档高由 2397 降到 2074 |
 
 ---
 
