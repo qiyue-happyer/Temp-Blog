@@ -13,6 +13,8 @@ dependencies = [
   "pydantic-settings>=2.6",
   "python-multipart>=0.0.12",
   "argon2-cffi>=23.1",
+  # asyncmy needs this for MySQL's caching_sha2_password full-auth handshake.
+  "cryptography>=43.0",
   "pyjwt>=2.9",
   "markdown-it-py>=3.0",
   "bleach>=6.2",

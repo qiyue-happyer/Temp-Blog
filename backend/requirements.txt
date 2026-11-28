@@ -26,6 +26,15 @@ pydantic==2.14.4
 pydantic-settings==2.16.3
 python-multipart==0.0.34
 argon2-cffi==25.1.0
+# Not imported by this project directly, but asyncmy needs it for the
+# caching_sha2_password handshake whenever the server asks for "full
+# authentication" (a cold connection cache, or a first login from a new host).
+# Without it every query dies with:
+#   RuntimeError: 'cryptography' package is required for sha256_password
+#   or caching_sha2_password auth methods
+# That surfaces as migrations failing and, on a hosting platform, as
+# "the app stopped" because the tables never get created.
+cryptography==50.0.2
 pyjwt==2.15.1
 markdown-it-py==4.3.0
 bleach==6.4.0

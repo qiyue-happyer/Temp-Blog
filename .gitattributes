@@ -1,0 +1,21 @@
+# Keep shell scripts LF on every platform: a CRLF shebang makes Linux fail with
+# "bad interpreter: /usr/bin/env bash^M", which is exactly the kind of error a
+# hosting build shows as a bare "the app stopped".
+*.sh text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+
+# Windows-only helpers stay CRLF so PowerShell and cmd read them as before.
+*.ps1 text eol=crlf
+
+# Binary assets: never touch their line endings.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.pdf binary

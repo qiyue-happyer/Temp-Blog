@@ -27,13 +27,21 @@ logger = logging.getLogger("app")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     setup_logging(settings.log_level, settings.log_dir)
-    settings.media_root.mkdir(parents=True, exist_ok=True)
-    settings.drive_root.mkdir(parents=True, exist_ok=True)
+    # A hosting platform can hand us a read-only or not-yet-mounted disk. Failing
+    # to create the upload directories must not take the whole site down: the API
+    # and the blog itself still work, only uploads break, and /api/v1/health keeps
+    # answering so the platform does not report "the app stopped".
+    for label, path in (("media", settings.media_root), ("drive", settings.drive_root)):
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            logger.warning("cannot create %s directory %s: %s", label, path, exc)
     logger.info(
-        "startup env=%s public=%s anon_read=%s",
+        "startup env=%s public=%s anon_read=%s dist=%s",
         settings.app_env,
         settings.site_public,
         settings.anonymous_read_allowed,
+        (settings.frontend_dist / "index.html").exists(),
     )
     yield
     logger.info("shutdown")
@@ -124,7 +132,12 @@ def create_app() -> FastAPI:
         return PlainTextResponse(pygments_css(), media_type="text/css")
 
     # --- media files -------------------------------------------------------
-    settings.media_root.mkdir(parents=True, exist_ok=True)
+    # check_dir=False keeps StaticFiles from raising when the volume is missing;
+    # serving 404 for images is far better than refusing to boot.
+    try:
+        settings.media_root.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:  # pragma: no cover - read-only fs
+        logger.warning("cannot create media directory %s: %s", settings.media_root, exc)
     app.mount(
         settings.media_url,
         StaticFiles(directory=str(settings.media_root), check_dir=False),

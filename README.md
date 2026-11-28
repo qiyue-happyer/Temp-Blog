@@ -406,20 +406,23 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 
 ### 1. 三条命令
 
-以 Altare App Hosting 为例（任何支持自定义 install/build/start 的平台同理）：
+以 Altare App Hosting 为例（任何支持自定义 install/build/start 的平台同理）。仓库里已经放好了 Linux 版脚本，面板上直接填这三行：
 
 | 阶段 | 命令 |
 | --- | --- |
 | 安装 | `pip install -r backend/requirements.txt` |
-| 构建 | `cd frontend && npm install --cache /tmp/npm-cache && npm run build` |
-| 启动 | `cd backend && alembic upgrade head && python -m scripts.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| 构建 | `bash scripts/deploy-build.sh` |
+| 启动 | `bash scripts/deploy-start.sh` |
 
 - `requirements.txt` 是给 pip 类平台的固定版本清单；`backend/pyproject.toml` 仍是本地 uv 工作流的真源。
 - **Python 版本必须显式选 3.12**：`asyncmy` 只有 cp312 的预编译 wheel，且 `pyproject.toml` 锁的是 `>=3.12,<3.13`。平台默认的 3.13 会去编译 C 扩展而失败。
 - **`pillow` 在 `requirements.txt` 里固定为 `12.2.0`，不是 `uv.lock` 里的 13.x**，见下节。
-- 启动命令里的三步都不能省：`alembic upgrade head` 建表、`seed` 写初始管理员与站点配置（都幂等）、最后才是 uvicorn。空库直接起服务会全 500。
+- **启动脚本里已经包含 `alembic upgrade head` 与 `seed`**（都幂等），空库直接起服务会全 500，所以这三步不能省。脚本的取舍是：迁移失败重试 3 次后**仍然启动服务**，让 `/api/v1/health` 把 `database: error` 报出来——比进程秒退、平台只显示「The app stopped」要好排查得多。
+- **端口同时兼容 `PORT` 与 `SERVER_PORT`**：Altare 两份文档说法不一致（`docs.altare.gg/apps` 说读 `PORT`，`docs.altare.gg/platform/connecting` 说读 `SERVER_PORT`），脚本取 `PORT` 优先、`SERVER_PORT` 兜底、最后 8000。硬编码 `$PORT` 在只注入 `SERVER_PORT` 的环境里会变成空串，uvicorn 直接 `Invalid value for '--port'` 退出。
+- 仓库根的 `Procfile`（`web: bash scripts/deploy-start.sh`）让支持 Procfile 的平台免去手填启动命令。
+- `deploy-build.sh` 里显式 `export NPM_CONFIG_CACHE=/tmp/npm-cache`：仓库根 `.npmrc` 把 npm 缓存钉在 `D:\Code\.cache\npm`，那个路径在 Linux 构建机上不存在。它还会在 `vue-tsc` 报错时只警告不中断——类型错误不该阻断一次能跑起来的部署。
+- `.gitattributes` 把 `*.sh` 钉成 LF。CRLF 的 shebang 会让 Linux 报 `bad interpreter: /usr/bin/env bash^M`。
 - 前端必须先 `npm run build`：`backend/app/main.py` 只在 `frontend/dist/index.html` 存在时才挂载静态资源并做 SPA 兜底。
-- 构建命令里的 `--cache /tmp/npm-cache` 是刻意的：仓库根 `.npmrc` 把 npm 缓存钉在 `D:\Code\.cache\npm`，那个路径在 Linux 构建机上不存在。
 
 ### 2. 为什么 pillow 固定为 12.2.0
 
@@ -440,13 +443,26 @@ ERROR: Failed building wheel for pillow
 
 这就是 Altare 上「Python app 未能安装」的真正原因（安装步骤的日志框是空的，看不出这条）。`12.2.0` 是**仍然发布 manylinux2014 轮子的最新版本**，所以整份清单回到了「纯下载轮子、零编译」。
 
-已验证：`--only-binary :all:` 在 `manylinux2014` 与 `manylinux_2_28`、`x86_64` 与 `aarch64`、Python 3.12 与 3.13 六种组合下都能解析出全部 46 个包且不需要任何编译器；在 Linux 上装完后实跑了 `app.services.media` 的 PNG → WebP 转换与魔数校验。
+已验证：`--only-binary :all:` 在 `manylinux2014` 与 `manylinux_2_28`、`x86_64` 与 `aarch64`、Python 3.12 与 3.13 六种组合下都能解析出全部包且不需要任何编译器；在 Linux 上装完后实跑了 `app.services.media` 的 PNG → WebP 转换与魔数校验。
 
-### 3. 健康检查
+### 3. 为什么 requirements.txt 里会有 cryptography
+
+本项目自己一行 `cryptography` 代码都没写，但 `asyncmy`（MySQL 异步驱动）在 MySQL 8 默认的 `caching_sha2_password` 认证走「完整认证」分支时需要它来 RSA 加密口令。缺了它，连接会在驱动内部直接抛：
+
+```
+RuntimeError: 'cryptography' package is required for sha256_password
+or caching_sha2_password auth methods
+```
+
+症状很有迷惑性：**进程不崩**，但 `alembic upgrade head` 三次全失败、表一张都没建，然后 `uvicorn` 起来了、`/` 返回 200，可所有查库的接口（文章、标签、登录）都是 500，平台的健康检查按 `/api/v1/health` 报 `database: error`。这正是 Altare 上「The app stopped」之外的第二种失败形态。
+
+本地 `.venv` 因为装了别的工具链曾经「碰巧」有它，所以在 Windows 上从来没暴露过。现在它被写进 `pyproject.toml` 与 `requirements.txt` 两处，Linux 上一装即通。
+
+### 4. 健康检查
 
 填 **`/api/v1/health`**，不是 `/health`。`/health` 会命中 SPA 兜底返回 `index.html`（HTTP 200，但内容是前端页面），拿它当探针等于永远健康。真实探针返回 `{"status":"ok","database":"ok"}`。
 
-### 4. DATABASE_URL：面板给什么就粘什么
+### 5. DATABASE_URL：面板给什么就粘什么
 
 托管面板通常给出这种**给 `mysql` 命令行用**的连接串：
 
@@ -468,7 +484,7 @@ mysql://user:pass@host:port/db?ssl-mode=REQUIRED
 
 > 口令里出现 `@` `: / ? # % &` 空格时仍需 URL 编码（`@`→`%40`、`:`→`%3A`、`/`→`%2F`、`#`→`%23`、`%`→`%25`、`?`→`%3F`、`&`→`%26`、空格→`%20`）。PowerShell 用 `[uri]::EscapeDataString('口令')`，Python 用 `from urllib.parse import quote; quote('口令', safe='')`。
 
-### 5. 必须设置的环境变量
+### 6. 必须设置的环境变量
 
 | 键 | 说明 |
 | --- | --- |
@@ -480,7 +496,7 @@ mysql://user:pass@host:port/db?ssl-mode=REQUIRED
 | `SITE_PUBLIC` / `ALLOW_ANONYMOUS_READ` / `ALLOW_ANONYMOUS_WRITE` | 门禁三开关，见「五」 |
 | `COOKIE_SECURE=true` | 走 HTTPS 时必开 |
 
-### 6. 两个必须知道的限制
+### 7. 两个必须知道的限制
 
 - **磁盘是临时的**：App Hosting 类平台每次 redeploy 都会替换文件系统，`data/media`（上传的图片）和 `data/drive`（网盘文件）会丢。要长期保存得接对象存储。
 - **托管数据库可能只在平台内网可达**：某些平台给出的 `*.db.<平台域名>` 主机名在公共 DNS 里查不到（NXDOMAIN），只能从同平台的 app 内部访问。在本机拿那条 URL 连不上是正常现象，不代表配置错。
