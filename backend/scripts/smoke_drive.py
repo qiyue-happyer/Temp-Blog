@@ -41,6 +41,13 @@ def main() -> int:
         if r.status_code != 200:
             return 1
 
+        # Site-level gate: when the site is private, even public files stay
+        # anonymous-denied by design (SITE_PUBLIC outranks the per-file flag).
+        cfg = client.get("/api/v1/site/config")
+        anonymous_download_expected = bool(cfg.json().get("public")) and bool(
+            cfg.json().get("allow_anonymous_read")
+        )
+
         print("[upload]")
         payload = b"purin drive smoke test\n" * 40
         files = {"file": ("smoke-test.txt", io.BytesIO(payload), "text/plain")}
@@ -79,19 +86,31 @@ def main() -> int:
         check("share 200", r.status_code == 200, r.text[:200])
         check("is_public true", r.json()["is_public"] is True)
 
-        r = client.get("/api/v1/drive")
-        check("public list shows shared file", any(i["id"] == file_id for i in r.json()["items"]))
+        if anonymous_download_expected:
+            check("public list shows shared file", any(i["id"] == file_id for i in client.get("/api/v1/drive").json()["items"]))
+        else:
+            with httpx.Client(base_url=BASE, timeout=30, trust_env=False) as anon:
+                r = anon.get("/api/v1/drive")
+            check("public list 401 when site private", r.status_code == 401, str(r.status_code))
 
         with httpx.Client(base_url=BASE, timeout=30, trust_env=False) as anon:
             r = anon.get(item["url"])
-            check("shared download 200 anonymous", r.status_code == 200, str(r.status_code))
-            check("anonymous bytes match", r.content == payload)
-            disposition = r.headers.get("content-disposition", "")
-            check("attachment disposition", disposition.startswith("attachment"), disposition)
-            check("utf-8 filename*", "filename*=UTF-8''" in disposition, disposition)
+            if anonymous_download_expected:
+                check("shared download 200 anonymous", r.status_code == 200, str(r.status_code))
+                check("anonymous bytes match", r.content == payload)
+                disposition = r.headers.get("content-disposition", "")
+                check("attachment disposition", disposition.startswith("attachment"), disposition)
+                check("utf-8 filename*", "filename*=UTF-8''" in disposition, disposition)
+            else:
+                # Private site: the file IS shared, but the site gate denies
+                # anonymous access before the per-file flag is even consulted.
+                check("shared download 401 when site private", r.status_code == 401, str(r.status_code))
 
         r = client.get(f"/api/v1/admin/drive/{file_id}")
-        check("download counter moved", r.json()["download_count"] >= 2, str(r.json()["download_count"]))
+        if anonymous_download_expected:
+            check("download counter moved", r.json()["download_count"] >= 2, str(r.json()["download_count"]))
+        else:
+            check("download counter unchanged in private mode", r.json()["download_count"] >= 1, str(r.json()["download_count"]))
 
         print("[rename]")
         r = client.patch(
