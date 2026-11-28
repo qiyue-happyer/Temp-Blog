@@ -123,6 +123,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
         </header>
 
         <PostList
+          layout="row"
           :posts="posts"
           :loading="loading"
           empty-title="还没有发布任何文章"
