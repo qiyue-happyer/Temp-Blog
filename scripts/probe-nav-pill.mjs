@@ -1,7 +1,8 @@
 /**
  * Checks the active-tab highlight in the header: the pill must sit exactly on
- * the active link, be filled with the button colour, carry white-ish text, and
- * actually travel (animate) when the route changes.
+ * the active link, be filled with the button colour, carry white-ish text,
+ * actually travel (animate) when the route changes, and replay its entrance
+ * when it reappears on a tab it was already parked on.
  *
  * Usage: node probe-nav-pill.mjs <baseUrl>
  */
@@ -64,6 +65,7 @@ async function evaluate(expression) {
 const PILL_SNAPSHOT = `(() => {
   const host = document.querySelector('.site-nav__links')
   const pill = document.querySelector('.site-nav__pill')
+  const fill = document.querySelector('.site-nav__pill-fill')
   const links = [...document.querySelectorAll('.site-nav__links .site-nav__link')]
   if (!host || !pill) return { missing: true }
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100, w: Math.round(r.width * 100) / 100, h: Math.round(r.height * 100) / 100 } }
@@ -76,7 +78,8 @@ const PILL_SNAPSHOT = `(() => {
     activeBox,
     activeColor: active ? getComputedStyle(active).color : '',
     activeBg: active ? getComputedStyle(active).backgroundColor : '',
-    pillBg: getComputedStyle(pill).backgroundColor,
+    pillBg: fill ? getComputedStyle(fill).backgroundColor : '',
+    fillAnim: fill ? getComputedStyle(fill).animationName : '',
     pillRadius: getComputedStyle(pill).borderRadius,
     pillOpacity: getComputedStyle(pill).opacity,
     animated: pill.classList.contains('is-animated'),
@@ -184,6 +187,46 @@ const flight = await evaluate(`(async () => {
 check('clicking a tab navigates', flight.path === '/about', `path=${flight.path}`)
 check('pill is mid-transition 90ms after the click', flight.mid !== flight.before && flight.mid !== 'none', JSON.stringify({ before: flight.before, mid: flight.mid }))
 check('pill settles on the new tab', flight.settled && flight.active === '关于', JSON.stringify(flight))
+
+// ---------- reappearing on a tab it already sat on ----------
+// A post page has no active tab, so the pill parks on wherever it was (首页).
+// Coming back to 首页 has zero distance to slide: the fill must still replay
+// its entrance, or the return looks like it simply blinks into place.
+await goto('/posts/markdown')
+const parked = await evaluate(`(() => {
+  const pill = document.querySelector('.site-nav__pill')
+  const fill = document.querySelector('.site-nav__pill-fill')
+  return {
+    active: document.querySelectorAll('.site-nav__links .site-nav__link.is-active').length,
+    pillOpacity: getComputedStyle(pill).opacity,
+    fillAnim: getComputedStyle(fill).animationName,
+  }
+})()`)
+check('a post page has no active tab', parked.active === 0, JSON.stringify(parked))
+check('the pill is parked but hidden', parked.pillOpacity === '0', `opacity=${parked.pillOpacity}`)
+
+const reenter = await evaluate(`(async () => {
+  const before = document.querySelector('.site-nav__pill-fill')
+  const link = [...document.querySelectorAll('.site-nav__links .site-nav__link')].find((a) => a.textContent.trim() === '首页')
+  link.click()
+  await new Promise((r) => setTimeout(r, 100))
+  const after = document.querySelector('.site-nav__pill-fill')
+  const style = getComputedStyle(after)
+  return {
+    path: location.pathname,
+    replaced: before !== after,
+    anim: style.animationName,
+    fillOpacity: style.opacity,
+    fillTransform: style.transform,
+    pillOpacity: getComputedStyle(document.querySelector('.site-nav__pill')).opacity,
+  }
+})()`)
+check('the fill is re-keyed so the entrance can replay', reenter.replaced === true, JSON.stringify(reenter))
+check(
+  'the fill replays its entrance when the pill reappears',
+  reenter.anim === 'pill-enter' && reenter.fillOpacity !== '1',
+  JSON.stringify(reenter),
+)
 
 await rpc(ws, ++seq, 'Page.navigate', { url: 'about:blank' })
 ws.close()

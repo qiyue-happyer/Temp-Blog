@@ -45,6 +45,13 @@ const menuOpen = ref(false)
 const linksEl = ref<HTMLElement | null>(null)
 const pill = ref({ x: 0, w: 0, visible: false })
 const pillReady = ref(false)
+/**
+ * Bumped every time the pill comes back from hidden. It keys the inner fill so
+ * the entrance animation replays — returning to a tab the pill was already
+ * parked on has no distance left to travel, and a bare cross-fade reads as "no
+ * animation at all".
+ */
+const pillEnter = ref(0)
 
 const pillStyle = computed(() => ({
   width: `${pill.value.w}px`,
@@ -62,7 +69,11 @@ function measurePill(): void {
     // out but remember where it was, so coming back does not fly in from zero.
     pill.value = { ...pill.value, visible: false }
   } else {
+    const wasVisible = pill.value.visible
     pill.value = { x: active.offsetLeft, w: active.offsetWidth, visible: true }
+    // Every reappearance gets a fresh key, so the fill replays its entrance
+    // even when the pill was already parked on this exact tab.
+    if (!wasVisible) pillEnter.value += 1
   }
   // The first measurement must not animate in from x=0.
   if (!pillReady.value) window.requestAnimationFrame(() => (pillReady.value = true))
@@ -108,7 +119,11 @@ watch([() => route.path, links], () => void nextTick(measurePill), { deep: true 
           :class="{ 'is-animated': pillReady }"
           :style="pillStyle"
           aria-hidden="true"
-        />
+        >
+          <!-- Keyed on pillEnter so the entrance replays every time the pill
+               reappears; the outer span keeps the geometry for the slide. -->
+          <span :key="pillEnter" class="site-nav__pill-fill" />
+        </span>
         <RouterLink
           v-for="link in links"
           :key="link.to"

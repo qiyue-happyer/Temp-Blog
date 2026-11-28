@@ -346,7 +346,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 移动端菜单（Reka Collapsible） | `scripts/probe-header.mjs` 21 项全过：390px 下触发按钮 `aria-expanded`/`aria-controls` 指向面板、面板收起时 `hidden`、展开列出全部公开项、点内链跳转后自动收起；1440px 下按钮隐藏、横向链接完整；匿名访问 `/archive` 被重定向到登录页 |
 | 归档权限 | 归档只给站长看：导航里不出现「归档」、`/archive` 路由带 `requiresAuth`（匿名直连跳登录）、`GET /api/v1/archives` 匿名 401、`sitemap.xml` 不再输出 `/archive`、首页「开始阅读」改指 `/tags` |
 | 导航间距 | 每个链接带 `padding: 7px 12px`（胶囊底色需要留白），`.site-nav__links` 的 `gap` 相应收为 `--s-3`(24px)，**文字与文字之间仍是 48px**；1440px 实测标签间距精确 `[48,48,48]` |
-| 当前页胶囊 | `scripts/probe-nav-pill.mjs` 15 项全过：胶囊与激活项几何完全吻合（dx=0）、底色 `rgb(29,29,31)`、激活文字白、胶囊圆角 980px、未激活项透明次级灰、`transition` 只跑 `transform`/`width`（0.32s）；点「关于」后 90ms 采样 `translateX` 为 123.01（中途），最终停住——确认是「滑过去」而不是重新渲染。深色主题下胶囊自动反白 `rgb(245,245,247)` |
+| 当前页胶囊 | `scripts/probe-nav-pill.mjs` 19 项全过：胶囊与激活项几何完全吻合（dx=0）、底色 `rgb(29,29,31)`、激活文字白、胶囊圆角 980px、未激活项透明次级灰、`transition` 只跑 `transform`/`width`（0.32s）；点「关于」后 90ms 采样 `translateX` 为 123.01（中途），最终停住——确认是「滑过去」而不是重新渲染。深色主题下胶囊自动反白 `rgb(245,245,247)`。文章页/搜索页没有激活项时胶囊留在原处并隐藏，**重新出现时靠 `:key` 换新节点重播 `pill-enter` 入场动画**——否则停在原 tab 上时位移为零，看起来就是「直接出现」 |
 | 导航常驻 | `scripts/probe-shell.mjs` 11 项全过：5 个阅读页都有且只有一个 header、登录页与后台不渲染阅读端 header、各页 `navX`/`brandX` 完全一致、`.page-shell` 顶边紧贴 48px 导航、404 短页面文档高度恰为视口高且页脚贴底 |
 
 ---

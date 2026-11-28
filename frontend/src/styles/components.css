@@ -66,9 +66,33 @@
   height: 30px;
   margin-top: -15px;
   border-radius: var(--r-pill);
-  background: var(--c-btn);
   pointer-events: none;
   z-index: 0;
+}
+
+/**
+ * The colour lives on an inner, re-keyed fill. When the pill reappears on a tab
+ * it was already parked on there is no distance left to slide, so the fill
+ * replays its own entrance — otherwise coming back to 首页 from a post is a
+ * plain cross-fade that reads as no animation at all.
+ */
+.site-nav__pill-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c-btn);
+  animation: pill-enter 260ms var(--ease-out) both;
+}
+
+@keyframes pill-enter {
+  from {
+    opacity: 0;
+    transform: scaleX(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
 }
 
 .site-nav__pill.is-animated {
