@@ -235,6 +235,8 @@ anonymous_write_allowed = SITE_PUBLIC AND ALLOW_ANONYMOUS_WRITE
 | `npm run probe:ui` | 验证弹窗/开关/Toast 的行为与可达性（需 Chrome 9222 + 管理员账号） |
 | `npm run probe:controls` | 验证下拉选择与勾选框（Reka Select / Checkbox）的键盘与鼠标行为 |
 | `npm run probe:header` | 验证移动端菜单（Reka Collapsible）的开合、`aria-expanded` 与路由后自动收起 |
+| `npm run probe:pill` | 验证导航当前页胶囊（黑底白字）与跨页滑动动画、标签间距仍为 48px |
+| `npm run probe:shell` | 验证导航常驻（登录页/后台不显示）、各页导航几何一致、短页面页脚贴底 |
 
 后端单独调试：
 
@@ -339,11 +341,13 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 浏览器 e2e | 登录 → 新建文章 → 实时预览 → Ctrl+S → 路由跳转 → 刷新持久化 → 清理，9 项全过 |
 | 网盘模块 | 后端冒烟 34 passed（上传/可见性/匿名门禁/下载计数/中文名）；后台页浅色/深色/390px 截图目检通过；私有模式匿名 `/api/v1/drive` 401 |
 | 交互组件（Reka UI） | `scripts/probe-reka-ui.mjs` 30 项全过：弹窗居中 dx/dy=0、锁滚零横向位移、ESC 关闭、`role=dialog`+`aria-labelledby`、开关 `role=switch`/`aria-checked`/`label[for]` 对齐、Toast 在 `ol.toast-host > li` 内且 3.8s 自动消失、确认框标题正确 |
-| 切页位移 | `scripts/probe-nav-shift.mjs`：6 个路由 `.site-nav__links` 的 x 全部 617.61，跨页 spread=0px |
+| 切页位移 | `scripts/probe-nav-shift.mjs`：6 个路由 `.site-nav__links` 的 x 全部 605.61，跨页 spread=0px |
 | 表单控件（Reka Select / Checkbox） | `scripts/probe-controls.mjs` 26 项全过：状态下拉是 `role=combobox` 的按钮、ArrowDown 开合与 Esc 关闭、`aria-controls` 指向 listbox、选中回填「已发布」、页面零原生 `<select>`；置顶勾选框 `role=checkbox` 可点方框与文字切换；表格全选 4 个勾选框联动且批量栏显示「已选 3 篇」 |
 | 移动端菜单（Reka Collapsible） | `scripts/probe-header.mjs` 21 项全过：390px 下触发按钮 `aria-expanded`/`aria-controls` 指向面板、面板收起时 `hidden`、展开列出全部公开项、点内链跳转后自动收起；1440px 下按钮隐藏、横向链接完整；匿名访问 `/archive` 被重定向到登录页 |
 | 归档权限 | 归档只给站长看：导航里不出现「归档」、`/archive` 路由带 `requiresAuth`（匿名直连跳登录）、`GET /api/v1/archives` 匿名 401、`sitemap.xml` 不再输出 `/archive`、首页「开始阅读」改指 `/tags` |
-| 导航间距 | `.site-nav__links` 的 `gap` 用 `--s-5`（48px）；1440px 实测 4 项各 26px、相邻间距精确 48px，Apple 风留白 |
+| 导航间距 | 每个链接带 `padding: 7px 12px`（胶囊底色需要留白），`.site-nav__links` 的 `gap` 相应收为 `--s-3`(24px)，**文字与文字之间仍是 48px**；1440px 实测标签间距精确 `[48,48,48]` |
+| 当前页胶囊 | `scripts/probe-nav-pill.mjs` 15 项全过：胶囊与激活项几何完全吻合（dx=0）、底色 `rgb(29,29,31)`、激活文字白、胶囊圆角 980px、未激活项透明次级灰、`transition` 只跑 `transform`/`width`（0.32s）；点「关于」后 90ms 采样 `translateX` 为 123.01（中途），最终停住——确认是「滑过去」而不是重新渲染。深色主题下胶囊自动反白 `rgb(245,245,247)` |
+| 导航常驻 | `scripts/probe-shell.mjs` 11 项全过：5 个阅读页都有且只有一个 header、登录页与后台不渲染阅读端 header、各页 `navX`/`brandX` 完全一致、`.page-shell` 顶边紧贴 48px 导航、404 短页面文档高度恰为视口高且页脚贴底 |
 
 ---
 

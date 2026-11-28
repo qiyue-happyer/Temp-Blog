@@ -45,16 +45,48 @@
 }
 
 .site-nav__links {
+  position: relative;
   display: flex;
   align-items: center;
-  /* Roomy Apple-style spacing: 13px labels need air between them or the bar reads as one word. */
-  gap: var(--s-5);
+  /* Labels carry 12px of pill padding each side, so the gap here keeps the
+     visible label-to-label distance at the 48px the bar was tuned for. */
+  gap: var(--s-3);
+}
+
+/**
+ * The active-tab highlight. A single element parks behind the links and slides
+ * to whichever one is `is-active`; giving every link its own background would
+ * fade one in and one out instead of travelling. `transform`/`width` are
+ * animated (never `left`), so the slide stays on the compositor.
+ */
+.site-nav__pill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 30px;
+  margin-top: -15px;
+  border-radius: var(--r-pill);
+  background: var(--c-btn);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.site-nav__pill.is-animated {
+  transition:
+    transform 320ms var(--ease-out),
+    width 320ms var(--ease-out),
+    opacity var(--d-fast) var(--ease);
 }
 
 .site-nav__link {
+  position: relative;
+  z-index: 1;
+  padding: 7px 12px;
+  border-radius: var(--r-pill);
   font-size: 13px;
   font-weight: 400;
   color: var(--c-ink-secondary);
+  transition: color var(--d-fast) var(--ease);
 }
 
 .site-nav__link:hover {
@@ -62,7 +94,7 @@
 }
 
 .site-nav__link.is-active {
-  color: var(--c-ink);
+  color: var(--c-on-btn);
 }
 
 .site-nav__actions {
@@ -93,7 +125,16 @@
 
 .site-nav__mobile .site-nav__link {
   font-size: 15px;
-  padding: 6px 0;
+  padding: 8px 12px;
+}
+
+/* The mobile list has no sliding pill (one column, no lateral travel), so the
+   active row simply fills in — same look, no motion debt. A full-width row
+   reads better as a rounded rectangle than as a stadium-shaped capsule. */
+.site-nav__mobile .site-nav__link.is-active {
+  background: var(--c-btn);
+  border-radius: var(--r-sm);
+  color: var(--c-on-btn);
 }
 
 @media (max-width: 734px) {

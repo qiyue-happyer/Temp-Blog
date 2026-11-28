@@ -1,8 +1,19 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import { ConfigProvider } from 'reka-ui'
 
 import AppToast from '@/components/AppToast.vue'
+import SiteHeader from '@/components/SiteHeader.vue'
+
+const route = useRoute()
+
+/**
+ * The header lives here rather than inside PageShell so it survives route
+ * changes: the shell itself is mounted per view, and remounting the nav tore
+ * down the active-tab pill mid-slide. Admin and login draw their own chrome.
+ */
+const showSiteHeader = computed(() => route.path !== '/login' && !route.path.startsWith('/admin'))
 
 /**
  * Reka ships English copy for the labels it puts on assistive tech itself.
@@ -23,8 +34,9 @@ const translations = {
 
 <template>
   <ConfigProvider :translations="translations">
-    <RouterView v-slot="{ Component, route }">
-      <component :is="Component" :key="route.path" />
+    <SiteHeader v-if="showSiteHeader" />
+    <RouterView v-slot="{ Component, route: current }">
+      <component :is="Component" :key="current.path" />
     </RouterView>
     <AppToast />
   </ConfigProvider>

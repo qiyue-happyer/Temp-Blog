@@ -3,11 +3,12 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import SiteFooter from './SiteFooter.vue'
-import SiteHeader from './SiteHeader.vue'
 import { observeReveals } from '@/utils/dom'
 
 /**
- * Reading-side shell: sticky nav, main slot, footer.
+ * Reading-side shell: main slot, footer.  The sticky nav lives in `App.vue`
+ * so it is not torn down and rebuilt on every route change (the active-tab
+ * pill animates between tabs and needs to survive the switch).
  * ``bleed`` skips the centred column so the view can lay out full-width
  * sections (the home page hero) and wrap its own `.shell`s.
  */
@@ -61,7 +62,6 @@ onBeforeUnmount(() => {
 <template>
   <div class="page-shell">
     <a class="sr-only" href="#main">跳到主要内容</a>
-    <SiteHeader />
     <main id="main" ref="main" class="page-main" :class="{ 'page-main--bleed': bleed }">
       <div v-if="bleed">
         <slot />
@@ -85,7 +85,9 @@ onBeforeUnmount(() => {
 .page-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  /* The 48px sticky nav is a sibling now, so the shell only has to fill the
+     rest of the viewport — 100vh here would add a permanent scrollbar. */
+  min-height: calc(100vh - 48px);
 }
 .page-main {
   flex: 1;

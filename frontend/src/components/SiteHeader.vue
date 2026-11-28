@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
@@ -37,6 +37,37 @@ const scrolled = ref(false)
 /** Mobile menu state, owned by Reka Collapsible (`aria-expanded` / `aria-controls` come for free). */
 const menuOpen = ref(false)
 
+/**
+ * The active tab gets a filled pill behind it. One absolutely-positioned
+ * element slides between tabs instead of each tab toggling its own background,
+ * which is what makes the highlight travel rather than blink.
+ */
+const linksEl = ref<HTMLElement | null>(null)
+const pill = ref({ x: 0, w: 0, visible: false })
+const pillReady = ref(false)
+
+const pillStyle = computed(() => ({
+  width: `${pill.value.w}px`,
+  transform: `translateX(${pill.value.x}px)`,
+  opacity: pill.value.visible ? 1 : 0,
+}))
+
+/** Reads the active link's geometry; offsetLeft is relative to the positioned row. */
+function measurePill(): void {
+  const host = linksEl.value
+  if (!host) return
+  const active = host.querySelector<HTMLElement>('.site-nav__link.is-active')
+  if (!active) {
+    // Pages outside the nav (a post, search) have no active tab: fade the pill
+    // out but remember where it was, so coming back does not fly in from zero.
+    pill.value = { ...pill.value, visible: false }
+  } else {
+    pill.value = { x: active.offsetLeft, w: active.offsetWidth, visible: true }
+  }
+  // The first measurement must not animate in from x=0.
+  if (!pillReady.value) window.requestAnimationFrame(() => (pillReady.value = true))
+}
+
 function isActive(path: string): boolean {
   if (path === '/') return route.path === '/'
   return route.path === path || route.path.startsWith(`${path}/`)
@@ -54,16 +85,30 @@ function goSearch(): void {
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', measurePill)
+  void nextTick(measurePill)
 })
 
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', measurePill)
+})
+
+// Re-measure whenever the destination or the visible link set changes.
+watch([() => route.path, links], () => void nextTick(measurePill), { deep: true })
 </script>
 
 <template>
   <CollapsibleRoot v-model:open="menuOpen" as="header" class="site-header">
     <nav class="site-nav" :class="{ 'is-scrolled': scrolled }" aria-label="主导航">
       <RouterLink to="/" class="site-nav__brand">{{ site.title }}</RouterLink>
-      <div class="site-nav__links">
+      <div ref="linksEl" class="site-nav__links">
+        <span
+          class="site-nav__pill"
+          :class="{ 'is-animated': pillReady }"
+          :style="pillStyle"
+          aria-hidden="true"
+        />
         <RouterLink
           v-for="link in links"
           :key="link.to"

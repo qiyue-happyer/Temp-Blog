@@ -17,6 +17,8 @@
     "probe:ui": "node scripts/probe-reka-ui.mjs http://127.0.0.1:8000 --login admin PurinAdmin!2026",
     "probe:controls": "node scripts/probe-controls.mjs http://127.0.0.1:8000 --login admin PurinAdmin!2026",
     "probe:header": "node scripts/probe-header.mjs http://127.0.0.1:8000",
+    "probe:pill": "node scripts/probe-nav-pill.mjs http://127.0.0.1:8000",
+    "probe:shell": "node scripts/probe-shell.mjs http://127.0.0.1:8000",
     "check:disk": "powershell -ExecutionPolicy Bypass -File scripts/check-disk.ps1"
   },
   "engines": {
