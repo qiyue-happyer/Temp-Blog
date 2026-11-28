@@ -13,24 +13,54 @@
 #   3. Some images ship only `python3`, and pip may drop console scripts
 #      somewhere off PATH. Everything below goes through `$PYTHON -m <module>`.
 #   4. Platform build logs are frequently empty, so every step says what it does.
+#   5. The build venv is not always on PATH at start time. Altare pip-installed
+#      into a root-level .venv, so we probe known venv locations and pick the
+#      first interpreter that can import our dependencies. Using the system
+#      python instead dies at `import fastapi` with no useful console message.
 
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT_VALUE="${PORT:-${SERVER_PORT:-8000}}"
 
-PYTHON="${PYTHON:-$(command -v python || command -v python3 || true)}"
-if [ -z "$PYTHON" ]; then
-  echo "[start] FATAL: neither python nor python3 is on PATH"
-  exit 1
-fi
-
 export PYTHONUNBUFFERED=1
 
 echo "[start] root=$ROOT"
-echo "[start] python=$PYTHON"
 echo "[start] port=$PORT_VALUE (PORT=${PORT-} SERVER_PORT=${SERVER_PORT-})"
 echo "[start] cwd=$(pwd)"
+
+# The pip packages from the build stage land in whatever venv the platform
+# created. It is often NOT on PATH at start time. Prefer an explicit PYTHON,
+# then probe the common venv layouts, then fall back to whatever is on PATH.
+# The probe is "can this interpreter import fastapi AND uvicorn" — that is
+# exactly what the app needs at boot, so we never pick a bare system python.
+pick_python() {
+  if [ -n "${PYTHON:-}" ]; then
+    printf '%s\n' "$PYTHON"
+    return 0
+  fi
+  for candidate in \
+    "$ROOT/backend/.venv/bin/python" \
+    "$ROOT/.venv/bin/python" \
+    "$ROOT/venv/bin/python" \
+    "$(command -v python 2>/dev/null || true)" \
+    "$(command -v python3 2>/dev/null || true)"
+  do
+    [ -n "$candidate" ] || continue
+    if "$candidate" -c 'import fastapi, uvicorn' >/dev/null 2>&1; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+if ! PYTHON="$(pick_python)"; then
+  echo "[start] FATAL: no python interpreter with fastapi+uvicorn found"
+  echo "[start] tried: PYTHON env, backend/.venv, .venv, venv, PATH python/python3"
+  exit 1
+fi
+echo "[start] python=$PYTHON"
 
 # Show where the database points without printing the password.
 "$PYTHON" - <<'PY' || true
