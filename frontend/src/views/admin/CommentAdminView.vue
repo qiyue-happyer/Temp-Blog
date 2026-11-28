@@ -6,6 +6,7 @@ import { commentsApi } from '@/api'
 import { errorMessage } from '@/api/http'
 import type { CommentAdmin, CommentStatus } from '@/api/types'
 import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppCheckbox from '@/components/AppCheckbox.vue'
 import CommentStatusBadge from '@/components/CommentStatusBadge.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -179,10 +180,13 @@ watch(
           {{ filter.label }}
         </button>
       </div>
-      <label v-if="comments.length" class="row t-caption c-tertiary" style="gap: 6px">
-        <input type="checkbox" :checked="allSelected" aria-label="全选" @change="toggleAll" />
-        全选本页
-      </label>
+      <AppCheckbox
+        v-if="comments.length"
+        class="t-caption"
+        :model-value="allSelected"
+        label="全选本页"
+        @update:model-value="toggleAll"
+      />
     </div>
 
     <div v-if="selected.length" class="bulk-bar">
@@ -201,15 +205,14 @@ watch(
     <div v-else class="comment-list">
       <article v-for="comment in comments" :key="comment.id" class="comment-row">
         <div class="comment-row__head">
-          <label class="row" style="gap: 8px">
-            <input
-              type="checkbox"
-              :checked="selected.includes(comment.id)"
+          <div class="row" style="gap: 8px">
+            <AppCheckbox
+              :model-value="selected.includes(comment.id)"
               :aria-label="`选择 ${comment.author_name} 的评论`"
-              @change="toggleOne(comment.id)"
+              @update:model-value="toggleOne(comment.id)"
             />
             <strong class="comment-row__author">{{ comment.author_name }}</strong>
-          </label>
+          </div>
           <CommentStatusBadge :status="comment.status" />
         </div>
         <p class="comment-row__content">{{ stripHtml(comment.content, 400) }}</p>

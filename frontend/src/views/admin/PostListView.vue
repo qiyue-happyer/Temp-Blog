@@ -6,6 +6,7 @@ import { postsApi } from '@/api'
 import { errorMessage } from '@/api/http'
 import type { PostListItem, PostStatus } from '@/api/types'
 import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppCheckbox from '@/components/AppCheckbox.vue'
 import CommentStatusBadge from '@/components/CommentStatusBadge.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -196,7 +197,11 @@ watch(
         <thead>
           <tr>
             <th style="width: 36px">
-              <input type="checkbox" :checked="allSelected" aria-label="全选" @change="toggleAll" />
+              <AppCheckbox
+                :model-value="allSelected"
+                aria-label="全选"
+                @update:model-value="toggleAll"
+              />
             </th>
             <th>标题</th>
             <th style="width: 88px">状态</th>
@@ -208,11 +213,10 @@ watch(
         <tbody>
           <tr v-for="post in posts" :key="post.id">
             <td>
-              <input
-                type="checkbox"
-                :checked="selected.includes(post.id)"
+              <AppCheckbox
+                :model-value="selected.includes(post.id)"
                 :aria-label="`选择 ${post.title}`"
-                @change="toggleOne(post.id)"
+                @update:model-value="toggleOne(post.id)"
               />
             </td>
             <td>

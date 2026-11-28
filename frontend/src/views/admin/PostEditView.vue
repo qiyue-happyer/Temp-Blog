@@ -6,6 +6,8 @@ import { postsApi, tagsApi } from '@/api'
 import { errorMessage } from '@/api/http'
 import type { PostPayload, PostStatus, Tag } from '@/api/types'
 import AppModal from '@/components/AppModal.vue'
+import AppCheckbox from '@/components/AppCheckbox.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import CoverPlaceholder from '@/components/CoverPlaceholder.vue'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import MediaPicker from '@/components/MediaPicker.vue'
@@ -56,9 +58,22 @@ const pendingLeave = ref<null | (() => void)>(null)
 const autoSaveTimer = ref<number | null>(null)
 
 const heading = computed(() => (isNew.value ? '写文章' : '编辑文章'))
-const statusLabel = computed(
-  () => ({ draft: '草稿', scheduled: '定时', published: '已发布' })[form.status],
-)
+const STATUS_LABELS: Record<PostStatus, string> = {
+  draft: '草稿',
+  scheduled: '定时',
+  published: '已发布',
+}
+const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as PostStatus[]).map((value) => ({
+  value,
+  label: STATUS_LABELS[value],
+}))
+const statusLabel = computed(() => STATUS_LABELS[form.status])
+
+function onStatusChange(value: string | number | null): void {
+  if (typeof value !== 'string') return
+  form.status = value as PostStatus
+  markDirty()
+}
 
 function markDirty(): void {
   dirty.value = true
@@ -278,12 +293,14 @@ function confirmLeave(): void {
           <header class="admin-panel__head"><h2>发布</h2></header>
           <div class="admin-panel__body stack-2">
             <div class="field">
-              <label class="field__label" for="post-status">状态</label>
-              <select id="post-status" v-model="form.status" class="select" @change="markDirty">
-                <option value="draft">草稿</option>
-                <option value="scheduled">定时</option>
-                <option value="published">已发布</option>
-              </select>
+              <span class="field__label">状态</span>
+              <AppSelect
+                id="post-status"
+                label="状态"
+                :model-value="form.status"
+                :options="STATUS_OPTIONS"
+                @update:model-value="onStatusChange"
+              />
             </div>
             <div class="field">
               <label class="field__label" for="post-published-at">
@@ -297,10 +314,13 @@ function confirmLeave(): void {
                 @change="markDirty"
               />
             </div>
-            <label class="check-row">
-              <input v-model="form.is_pinned" type="checkbox" @change="markDirty" />
-              <span>置顶</span>
-            </label>
+            <div class="check-cell">
+              <AppCheckbox
+                v-model="form.is_pinned"
+                label="置顶"
+                @update:model-value="markDirty"
+              />
+            </div>
             <div class="field">
               <label class="field__label" for="post-weight">排序权重（越大越靠前）</label>
               <input
@@ -455,12 +475,10 @@ function confirmLeave(): void {
   flex-wrap: wrap;
   gap: 6px;
 }
-.check-row {
+.check-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--c-ink-secondary);
+  height: 36px;
 }
 @media (max-width: 1100px) {
   .editor-grid {

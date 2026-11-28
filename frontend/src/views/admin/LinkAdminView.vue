@@ -207,10 +207,12 @@ onMounted(() => {
           <label class="field__label" for="link-weight">排序权重</label>
           <input id="link-weight" v-model.number="form.sort_weight" class="input" type="number" />
         </div>
-        <label class="check-row">
-          <input v-model="form.is_visible" type="checkbox" />
-          <span>在友链页显示</span>
-        </label>
+        <div class="check-cell">
+          <AppCheckbox
+            v-model="form.is_visible"
+            label="在友链页显示"
+          />
+        </div>
       </form>
       <template #footer>
         <button class="btn btn--ghost btn--sm" type="button" @click="editOpen = false">取消</button>
@@ -260,13 +262,11 @@ onMounted(() => {
   gap: 1px;
   min-width: 0;
 }
-.check-row {
+.check-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
   align-self: end;
   height: 36px;
-  font-size: 13px;
-  color: var(--c-ink-secondary);
+  grid-column: 1 / -1;
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -19,6 +20,7 @@ const fallback = [
 
 const links = computed(() => (site.navLinks.length ? site.navLinks : fallback))
 const scrolled = ref(false)
+/** Mobile menu state, owned by Reka Collapsible (`aria-expanded` / `aria-controls` come for free). */
 const menuOpen = ref(false)
 
 function isActive(path: string): boolean {
@@ -44,7 +46,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
-  <header class="site-header">
+  <CollapsibleRoot v-model:open="menuOpen" as="header" class="site-header">
     <nav class="site-nav" :class="{ 'is-scrolled': scrolled }" aria-label="主导航">
       <RouterLink to="/" class="site-nav__brand">{{ site.title }}</RouterLink>
       <div class="site-nav__links">
@@ -65,21 +67,15 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
             <path d="M20 20l-3.6-3.6" />
           </svg>
         </button>
-        <button
-          class="site-nav__toggle btn btn--icon"
-          type="button"
-          :aria-expanded="menuOpen"
-          aria-label="菜单"
-          @click="menuOpen = !menuOpen"
-        >
+        <CollapsibleTrigger class="site-nav__toggle btn btn--icon" aria-label="菜单">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
             <path v-if="!menuOpen" d="M4 7h16M4 12h16M4 17h16" />
             <path v-else d="M6 6l12 12M18 6L6 18" />
           </svg>
-        </button>
+        </CollapsibleTrigger>
       </div>
     </nav>
-    <div class="site-nav__mobile" :class="{ 'is-open': menuOpen }">
+    <CollapsibleContent class="site-nav__mobile">
       <RouterLink
         v-for="link in links"
         :key="`m-${link.to}`"
@@ -91,6 +87,6 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         {{ link.label }}
       </RouterLink>
       <RouterLink to="/search" class="site-nav__link" @click="menuOpen = false">搜索</RouterLink>
-    </div>
-  </header>
+    </CollapsibleContent>
+  </CollapsibleRoot>
 </template>

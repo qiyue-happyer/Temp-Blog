@@ -6,6 +6,7 @@ import { errorMessage } from '@/api/http'
 import type { Tag } from '@/api/types'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import AppModal from '@/components/AppModal.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { useToastStore } from '@/stores/toast'
@@ -31,6 +32,17 @@ const target = ref<Tag | null>(null)
 const mergeCandidates = computed(() =>
   tags.value.filter((tag) => tag.id !== mergeFrom.value),
 )
+
+const mergeOptions = computed(() =>
+  mergeCandidates.value.map((tag) => ({
+    value: tag.id,
+    label: `${tag.name}（${tag.post_count ?? 0}）`,
+  })),
+)
+
+function onMergeTargetChange(value: string | number | null): void {
+  mergeTo.value = typeof value === 'number' ? value : null
+}
 
 function openCreate(): void {
   editing.value = null
@@ -194,13 +206,15 @@ onMounted(() => {
           「{{ tags.find((tag) => tag.id === mergeFrom)?.name }}」下的文章会移到目标标签，原标签删除。
         </p>
         <div class="field">
-          <label class="field__label" for="merge-target">合并到</label>
-          <select id="merge-target" v-model.number="mergeTo" class="select">
-            <option :value="null" disabled>选择一个标签</option>
-            <option v-for="tag in mergeCandidates" :key="tag.id" :value="tag.id">
-              {{ tag.name }}（{{ tag.post_count ?? 0 }}）
-            </option>
-          </select>
+          <span class="field__label">合并到</span>
+          <AppSelect
+            id="merge-target"
+            label="合并到"
+            :model-value="mergeTo"
+            :options="mergeOptions"
+            placeholder="选择一个标签"
+            @update:model-value="onMergeTargetChange"
+          />
         </div>
       </div>
       <template #footer>

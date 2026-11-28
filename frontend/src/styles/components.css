@@ -70,7 +70,8 @@
   gap: var(--s-2);
 }
 
-.site-nav__toggle {
+/* Two classes deep so `.btn` (later in this file) cannot re-show the toggle on desktop. */
+.site-nav__actions .site-nav__toggle {
   display: none;
   width: 32px;
   height: 32px;
@@ -98,10 +99,12 @@
   .site-nav__links {
     display: none;
   }
-  .site-nav__toggle {
+  .site-nav__actions .site-nav__toggle {
     display: inline-flex;
   }
-  .site-nav__mobile.is-open {
+  /* Reka keeps the panel mounted and marks it `hidden` while closed; an unconditional
+     `display: flex` would beat that UA rule, so the flex box is scoped to the open state. */
+  .site-nav__mobile[data-state='open'] {
     display: flex;
   }
 }
@@ -472,14 +475,100 @@
   font-family: var(--font-text);
 }
 
+/* Reka UI select trigger. It renders a <button>, so it needs the text-align
+   and cursor resets a native element would get for free. */
 .select {
-  appearance: none;
-  padding-right: 34px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--c-ink-tertiary) 50%),
-    linear-gradient(135deg, var(--c-ink-tertiary) 50%, transparent 50%);
-  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding-right: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.select[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.select__caret {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-top: 5.5px solid var(--c-ink-tertiary);
+  transition: transform var(--d-fast) var(--ease);
+}
+
+.select[data-state='open'] .select__caret {
+  transform: rotate(180deg);
+}
+
+/* Popup. `position="popper"` puts it in a fixed-position wrapper near the
+   trigger; the width is inherited from the trigger via inline style vars. */
+.select-pop {
+  z-index: 1200;
+  min-width: var(--reka-select-trigger-width);
+  max-height: var(--reka-select-content-available-height);
+  padding: 5px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-hover);
+  animation: select-pop-in 120ms var(--ease);
+}
+
+.select-pop__viewport {
+  overflow: auto;
+  max-height: 280px;
+}
+
+.select-pop__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  color: var(--c-ink);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.select-pop__item[data-highlighted] {
+  background: var(--c-bg-alt);
+}
+
+.select-pop__item[data-disabled] {
+  color: var(--c-ink-tertiary);
+  cursor: not-allowed;
+}
+
+.select-pop__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-pop__tick {
+  flex: 0 0 auto;
+  color: var(--c-accent);
+  font-size: 12px;
+}
+
+@keyframes select-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .field__error {

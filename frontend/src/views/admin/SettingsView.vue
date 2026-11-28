@@ -5,6 +5,7 @@ import { siteApi } from '@/api'
 import { errorMessage } from '@/api/http'
 import type { SiteConfig } from '@/api/types'
 import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppCheckbox from '@/components/AppCheckbox.vue'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
@@ -265,10 +266,12 @@ onMounted(() => {
               <label class="field__label" for="cfg-footer">页脚文案</label>
               <input id="cfg-footer" v-model="form.footer_text" class="input" type="text" maxlength="200" />
             </div>
-            <label class="check-row form-grid__full">
-              <input v-model="form.comments_enabled" type="checkbox" />
-              <span>开启文章评论</span>
-            </label>
+            <div class="form-grid__full check-cell">
+              <AppCheckbox
+                v-model="form.comments_enabled"
+                label="开启文章评论"
+              />
+            </div>
           </div>
         </section>
 
@@ -395,12 +398,9 @@ onMounted(() => {
   color: var(--c-ink-secondary);
   font-family: var(--font-mono);
 }
-.check-row {
+.check-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--c-ink-secondary);
   height: 36px;
 }
 </style>

@@ -19,7 +19,7 @@
 | 内容 | markdown-it-py + bleach 白名单 · Pygments 服务端高亮 · 自写 TOC |
 | 图片 | Pillow 转 WebP、去 EXIF、生成 480px 缩略图、SHA-256 秒传 |
 | 前端 | Vue 3.5 `<script setup>` · Vue Router 4 · Pinia 2 · axios |
-| 交互组件 | Reka UI 2.12（headless：弹窗 / 开关 / Toast / 分页 / 进度条 / 灯箱） |
+| 交互组件 | Reka UI 2.12（headless：弹窗 / 开关 / Toast / 分页 / 进度条 / 灯箱 / 下拉选择 / 勾选框 / 折叠菜单） |
 | 样式 | `tokens.css` 单一真源，手写 CSS，无带样式的 UI 框架 |
 
 ---
@@ -221,6 +221,8 @@ anonymous_write_allowed = SITE_PUBLIC AND ALLOW_ANONYMOUS_WRITE
 | `npm run e2e` | 浏览器端到端（需 API + 无头 Chrome 9222），验证编辑器保存链路 |
 | `npm run probe:nav` | 逐路由比对导航栏 x 坐标，验证切页零横向位移（需 Chrome 9222） |
 | `npm run probe:ui` | 验证弹窗/开关/Toast 的行为与可达性（需 Chrome 9222 + 管理员账号） |
+| `npm run probe:controls` | 验证下拉选择与勾选框（Reka Select / Checkbox）的键盘与鼠标行为 |
+| `npm run probe:header` | 验证移动端菜单（Reka Collapsible）的开合、`aria-expanded` 与路由后自动收起 |
 
 后端单独调试：
 
@@ -326,6 +328,8 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 网盘模块 | 后端冒烟 34 passed（上传/可见性/匿名门禁/下载计数/中文名）；后台页浅色/深色/390px 截图目检通过；私有模式匿名 `/api/v1/drive` 401 |
 | 交互组件（Reka UI） | `scripts/probe-reka-ui.mjs` 30 项全过：弹窗居中 dx/dy=0、锁滚零横向位移、ESC 关闭、`role=dialog`+`aria-labelledby`、开关 `role=switch`/`aria-checked`/`label[for]` 对齐、Toast 在 `ol.toast-host > li` 内且 3.8s 自动消失、确认框标题正确 |
 | 切页位移 | `scripts/probe-nav-shift.mjs`：6 个路由 `.site-nav__links` 的 x 全部 602.61，跨页 spread=0px |
+| 表单控件（Reka Select / Checkbox） | `scripts/probe-controls.mjs` 26 项全过：状态下拉是 `role=combobox` 的按钮、ArrowDown 开合与 Esc 关闭、`aria-controls` 指向 listbox、选中回填「已发布」、页面零原生 `<select>`；置顶勾选框 `role=checkbox` 可点方框与文字切换；表格全选 4 个勾选框联动且批量栏显示「已选 3 篇」 |
+| 移动端菜单（Reka Collapsible） | `scripts/probe-header.mjs` 18 项全过：390px 下触发按钮 `aria-expanded`/`aria-controls` 指向面板、面板收起时 `hidden`、展开列出全部 6 项、点内链跳转后自动收起；1440px 下按钮隐藏、横向链接完整 |
 
 ---
 
