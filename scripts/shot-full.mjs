@@ -1,28 +1,19 @@
 /**
  * Full-page screenshot driver (captureBeyondViewport).
  *
- * Usage: node shot-full.mjs <baseUrl> <outDir> <path...> [--login user pass] [--mobile]
+ * Usage: node shot-full.mjs <baseUrl> <outDir> <path...> [--login user] [--mobile]   口令走 PURIN_PASSWORD
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { parseLogin, withoutLogin } from './credentials.mjs'
+
 const argv = process.argv.slice(2)
 const flags = new Set(argv.filter((a) => a.startsWith('--')))
-const positional = []
-for (let i = 0; i < argv.length; i += 1) {
-  const arg = argv[i]
-  if (arg === '--login') {
-    i += 2
-    continue
-  }
-  if (arg.startsWith('--')) continue
-  positional.push(arg)
-}
+const positional = withoutLogin(argv).filter((arg) => !arg.startsWith('--'))
 
 const [baseUrl, outDir, ...paths] = positional
-const loginIndex = argv.indexOf('--login')
-const credentials =
-  loginIndex >= 0 ? { username: argv[loginIndex + 1], password: argv[loginIndex + 2] } : null
+const credentials = parseLogin()
 const mobile = flags.has('--mobile')
 const dark = flags.has('--dark')
 const light = flags.has('--light')

@@ -142,7 +142,17 @@ npm run smoke                                    # 43 端点（+1 后台按 ID �
 
 ```
 用户名：admin
-口令：  PurinAdmin!2026
+口令：  见 backend/.env 的 ADMIN_PASSWORD（首次 seed 时写入，不在仓库里）
+```
+
+`seed.py` 在 `--force` 时会用 `ADMIN_PASSWORD` 重新覆盖口令，所以**在后台改过口令之后，记得同步改 `backend/.env`**，否则下次跑 seed 会被回滚。
+
+测试脚本同样不写死口令，改成读环境变量（缺省回落到本地开发默认值）：
+
+```powershell
+$env:PURIN_PASSWORD = '你的口令'
+npm run smoke
+npm run probe:home
 ```
 
 ---
@@ -240,6 +250,15 @@ anonymous_write_allowed = SITE_PUBLIC AND ALLOW_ANONYMOUS_WRITE
 | `npm run probe:fields` | 验证表单控件描边在明暗两主题下的对比度（WCAG 1.4.11 ≥3.0）与文字对比度（AA ≥4.5） |
 | `npm run probe:home` | 验证首页结构：问候语 hero、两块卡片网格、上图下信息、桌面多列 / 手机单列（需 Chrome 9222） |
 | `npm run probe:post` | 验证文章页版心：目录靠左窄栏、正文 ≥780px、标题/封面/正文左对齐、手机端目录收起（需 Chrome 9222） |
+
+需要登录的脚本（`e2e`、`probe:ui`、`probe:controls`、`probe:fields`、`probe:home`、`probe:head`、`probe:layout`、`screenshot`、`shot-full`）统一从 `PURIN_USER` / `PURIN_PASSWORD` 取口令，缺省回落到本地开发默认值：
+
+```powershell
+$env:PURIN_PASSWORD = '你的口令'   # 在后台改过口令后必须设
+npm run probe:home
+```
+
+也可以临时用 `--login <用户名> <口令>` 覆盖，例如 `node scripts/probe-home.mjs http://127.0.0.1:8000 --login admin my-pass`。凭据解析集中在 `scripts/credentials.mjs`，仓库里不再出现任何「当前有效口令」。
 
 后端单独调试：
 

@@ -1,7 +1,7 @@
 /**
  * Headless Chrome screenshot driver (CDP over WebSocket).
  *
- * Usage: node screenshot.mjs <baseUrl> <outDir> [--login user pass]
+ * Usage: node screenshot.mjs <baseUrl> <outDir> [--login user]   口令走 PURIN_PASSWORD
  *
  * Logs in through the real /api/v1/auth/login endpoint so that the HttpOnly
  * refresh cookie + in-memory access token behave exactly like a browser.
@@ -9,15 +9,16 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const [baseUrl, outDir] = process.argv.slice(2)
+import { parseLogin, withoutLogin } from './credentials.mjs'
+
+const positional = withoutLogin(process.argv.slice(2)).filter((a) => !a.startsWith('--'))
+const [baseUrl, outDir] = positional
 if (!baseUrl || !outDir) {
-  console.error('usage: node screenshot.mjs <baseUrl> <outDir> [--login user pass]')
+  console.error('usage: node screenshot.mjs <baseUrl> <outDir> [--login user]')
   process.exit(1)
 }
 
-const loginIndex = process.argv.indexOf('--login')
-const credentials =
-  loginIndex > 0 ? { username: process.argv[loginIndex + 1], password: process.argv[loginIndex + 2] } : null
+const credentials = parseLogin()
 
 const mobile = process.argv.includes('--mobile')
 const PREFIX = mobile ? 'm-' : ''

@@ -9,13 +9,10 @@
  */
 import fs from 'node:fs'
 
+import { parseLogin } from './credentials.mjs'
+
 const CDP_URL = 'http://127.0.0.1:9222'
 const BASE = process.argv[2] ?? 'http://127.0.0.1:8000'
-
-function argValue(flag) {
-  const index = process.argv.indexOf(flag)
-  return index > -1 ? process.argv[index + 1] : undefined
-}
 
 const GREETINGS = ['夜深了', '早上好', '中午好', '下午好', '晚上好']
 
@@ -109,8 +106,9 @@ const SNAPSHOT = `(() => {
 })()`
 
 async function main() {
-  const login = argValue('--login')
-  const password = process.argv[process.argv.indexOf('--login') + 2]
+  const creds = parseLogin()
+  const login = creds?.username
+  const password = creds?.password
 
   const { ws, call, targetId } = await connect()
   try {

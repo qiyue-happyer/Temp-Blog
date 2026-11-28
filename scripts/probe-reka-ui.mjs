@@ -1,7 +1,7 @@
 /**
  * 校验换用 Reka UI 之后的弹窗与 Toast 行为。
  *
- * 用法：node probe-reka-ui.mjs <baseUrl> [--login user pass]
+ * 用法：node probe-reka-ui.mjs <baseUrl> [--login user]   口令走 PURIN_PASSWORD
  *
  * 检查项：
  *  1. 弹窗打开后是否真正居中（对话框是遮罩的兄弟节点，靠 fixed+translate 自居中）
@@ -10,12 +10,10 @@
  *  4. Toast 是否渲染在 ToastViewport 内（ol.toast-host > li.toast）
  *  5. Toast 是否自动消失
  */
+import { parseLogin } from './credentials.mjs'
+
 const base = process.argv[2] || 'http://127.0.0.1:8000'
-const loginIndex = process.argv.indexOf('--login')
-const creds =
-  loginIndex > 0
-    ? { username: process.argv[loginIndex + 1], password: process.argv[loginIndex + 2] }
-    : null
+const creds = parseLogin()
 
 const CDP = 'http://127.0.0.1:9222'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

@@ -1,19 +1,15 @@
 /**
  * Probe <head> markers over CDP.
  *
- * Usage: node probe-head.mjs <baseUrl> <path> [--login user pass]
+ * Usage: node probe-head.mjs <baseUrl> <path> [--login user]   口令走 PURIN_PASSWORD
  */
+import { parseLogin, withoutLogin } from './credentials.mjs'
+
 const argv = process.argv.slice(2)
-const loginIndex = argv.indexOf('--login')
-const credentials =
-  loginIndex >= 0 ? { username: argv[loginIndex + 1], password: argv[loginIndex + 2] } : null
+const credentials = parseLogin()
 const positional = []
-for (let i = 0; i < argv.length; i += 1) {
-  if (argv[i] === '--login') {
-    i += 2
-    continue
-  }
-  positional.push(argv[i])
+for (const arg of withoutLogin(argv)) {
+  positional.push(arg)
 }
 const [baseUrl, targetPath = '/'] = positional
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

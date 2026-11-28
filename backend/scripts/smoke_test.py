@@ -2,6 +2,11 @@
 
     .venv\\Scripts\\python.exe -m scripts.smoke_test [--base http://127.0.0.1:8000]
 
+The admin password is read from ``PURIN_PASSWORD`` (falls back to the local
+development default). Set it after changing the password in the admin UI:
+
+    $env:PURIN_PASSWORD = 'your-password'; .venv\\Scripts\\python.exe -m scripts.smoke_test
+
 Covers every endpoint group: auth, posts, tags, comments, media, site, search,
 archives, feeds and the private/public gate. Exits non-zero on the first hard
 failure so it can be used as a pre-deploy check.
@@ -11,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import sys
 from datetime import datetime, timedelta
 
@@ -18,6 +24,11 @@ import httpx
 
 PASS = 0
 FAIL = 0
+
+# 口令不写死在源码里：默认值与本地 backend/.env 的 ADMIN_PASSWORD 一致，
+# 改过口令后设 PURIN_USER / PURIN_PASSWORD 再跑。
+ADMIN_USER = os.environ.get("PURIN_USER", "admin")
+ADMIN_PASSWORD = os.environ.get("PURIN_PASSWORD", "PurinAdmin!2026")
 
 
 def check(label: str, condition: bool, detail: str = "") -> None:
@@ -58,11 +69,13 @@ def run(base: str) -> None:
     # trust_env=False: the host's NO_PROXY contains a bracketed IPv6 literal
     # ("[::1]") that httpx 0.29 fails to parse as a URL pattern.
     client = httpx.Client(base_url=base, timeout=30.0, follow_redirects=False, trust_env=False)
-    admin = "admin"
-    password = "PurinAdmin!2026"
+    admin = ADMIN_USER
+    password = ADMIN_PASSWORD
 
     print("\n[auth]")
-    r = client.post("/api/v1/auth/login", json={"username": admin, "password": "wrong-password"})
+    # A deliberately wrong password: the assertion is that login is refused.
+    wrong_password = "wrong-password"  # nosec B105
+    r = client.post("/api/v1/auth/login", json={"username": admin, "password": wrong_password})
     check("wrong password rejected", r.status_code == 401, str(r.status_code))
     r = client.post("/api/v1/auth/login", json={"username": admin, "password": password})
     check("login ok", r.status_code == 200, r.text[:200])

@@ -1,7 +1,7 @@
 /**
  * 校验换用 Reka UI 的 Select 与 Checkbox 的行为（后台表单与表格）。
  *
- * 用法：node probe-controls.mjs <baseUrl> [--login user pass]
+ * 用法：node probe-controls.mjs <baseUrl> [--login user]   口令走 PURIN_PASSWORD
  *
  * 检查项：
  *  1. 状态下拉是真正的 combobox 按钮（role=combobox + aria-controls），不是原生 select
@@ -10,12 +10,10 @@
  *  4. 表单 checkbox 是 role=checkbox 的按钮，点击后 aria-checked 翻转
  *  5. 文章表格的全选框能选中/取消所有行选框
  */
+import { parseLogin } from './credentials.mjs'
+
 const base = process.argv[2] || 'http://127.0.0.1:8000'
-const loginIndex = process.argv.indexOf('--login')
-const creds =
-  loginIndex > 0
-    ? { username: process.argv[loginIndex + 1], password: process.argv[loginIndex + 2] }
-    : null
+const creds = parseLogin()
 
 const CDP = 'http://127.0.0.1:9222'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

@@ -14,16 +14,16 @@
  * 登录页和搜索页必须在登录**之前**测：登录后再去 /login 会被重定向进后台。
  *
  * 用法：
- *   node scripts/probe-fields.mjs <baseUrl> [--login user pass]
+ *   node scripts/probe-fields.mjs <baseUrl> [--login user]   口令走 PURIN_PASSWORD
  */
+
+import { parseLogin } from './credentials.mjs'
 
 const CDP_URL = 'http://127.0.0.1:9222'
 
 const args = process.argv.slice(2)
 const baseUrl = args[0] ?? 'http://127.0.0.1:8000'
-const loginIndex = args.indexOf('--login')
-const credentials =
-  loginIndex >= 0 ? { username: args[loginIndex + 1], password: args[loginIndex + 2] } : null
+const credentials = parseLogin()
 
 const ANON_PAGES = [
   { path: '/login', label: '登录页' },

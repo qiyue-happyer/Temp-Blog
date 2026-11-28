@@ -2,13 +2,12 @@
  * 编辑器端到端验证：登录 → 新建文章 → 填标题/正文 → Ctrl+S 保存 → 刷新验证 → 删除。
  * 走真实浏览器（CDP），验证的是前端路由、表单、自动保存、API 全链路。
  *
- * 用法：node e2e-editor.mjs <baseUrl> [--login user pass]
+ * 用法：node e2e-editor.mjs <baseUrl> [--login user]   口令走 PURIN_PASSWORD
  */
+import { parseLogin } from './credentials.mjs'
+
 const base = process.argv[2] || 'http://127.0.0.1:8000'
-const loginIndex = process.argv.indexOf('--login')
-const creds = loginIndex > 0
-  ? { username: process.argv[loginIndex + 1], password: process.argv[loginIndex + 2] }
-  : null
+const creds = parseLogin()
 
 const CDP = 'http://127.0.0.1:9222'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

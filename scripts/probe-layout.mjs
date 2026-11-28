@@ -2,18 +2,15 @@
  * Layout probe: prints bounding boxes and computed spacing for a set of
  * selectors, so oversized gaps can be traced to the element that causes them.
  *
- * Usage: node probe-layout.mjs <baseUrl> <path> [selectors...] [--login user pass] [--mobile]
+ * Usage: node probe-layout.mjs <baseUrl> <path> [selectors...] [--login user] [--mobile]   口令走 PURIN_PASSWORD
  */
+import { parseLogin, withoutLogin } from './credentials.mjs'
+
 const CDP = 'http://127.0.0.1:9222'
-const argv = process.argv.slice(2)
+const argv = withoutLogin(process.argv.slice(2))
 const base = argv.shift()
 const mobile = argv.includes('--mobile')
-const loginIndex = argv.indexOf('--login')
-let creds = null
-if (loginIndex >= 0) {
-  creds = { username: argv[loginIndex + 1], password: argv[loginIndex + 2] }
-  argv.splice(loginIndex, 3)
-}
+const creds = parseLogin()
 const rest = argv.filter((a) => a !== '--mobile')
 const path = rest.shift() ?? '/'
 const selectors = rest.length
