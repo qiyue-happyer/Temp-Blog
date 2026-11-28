@@ -13,7 +13,9 @@ __pycache__/
 # 前端
 # ---------------------------------------------------------------
 frontend/node_modules/
-frontend/dist/
+# NOTE: frontend/dist is intentionally committed. Python-only build images
+# (Altare's Python runtime) have no node/npm, so the checked-in bundle is the
+# source of truth for deployments; deploy-build.sh falls back to it.
 frontend/.vite/
 *.tsbuildinfo
 
