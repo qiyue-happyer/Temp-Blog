@@ -28,6 +28,11 @@
   --c-accent-hover: #0077ed;
   --c-link: #0066cc;
   --c-hairline: rgba(0, 0, 0, 0.08);
+  /* 表单控件：白底 + 深描边。面板本身已是纯白，靠一条 8% 黑细线分不出来，
+     所以控件维持白底、把边框提到 55% 黑，悬停再深一档。 */
+  --c-field: #ffffff;
+  --c-field-border: rgba(0, 0, 0, 0.55);
+  --c-field-border-hover: rgba(0, 0, 0, 0.75);
   --c-overlay: rgba(251, 251, 253, 0.8);
   --c-danger: #d70015;
   --c-danger-hover: #b00012;
@@ -161,6 +166,10 @@
     --c-accent-hover: #47a9ff;
     --c-link: #2997ff;
     --c-hairline: rgba(255, 255, 255, 0.12);
+    /* 深色下面板 #1d1d1f，控件保持深底但描边提亮到 55%，边界清楚又不刺眼 */
+    --c-field: #1d1d1f;
+    --c-field-border: rgba(255, 255, 255, 0.55);
+    --c-field-border-hover: rgba(255, 255, 255, 0.75);
     --c-overlay: rgba(29, 29, 31, 0.8);
     --c-danger: #ff453a;
     --c-danger-hover: #ff6b5e;
@@ -213,6 +222,9 @@ html[data-theme="light"] {
   --c-accent-hover: #0077ed;
   --c-link: #0066cc;
   --c-hairline: rgba(0, 0, 0, 0.08);
+  --c-field: #ffffff;
+  --c-field-border: rgba(0, 0, 0, 0.55);
+  --c-field-border-hover: rgba(0, 0, 0, 0.75);
   --c-overlay: rgba(251, 251, 253, 0.8);
   --c-accent-tint: rgba(0, 113, 227, 0.18);
   --c-accent-wash: rgba(0, 113, 227, 0.06);
@@ -257,6 +269,9 @@ html[data-theme="dark"] {
   --c-accent-hover: #47a9ff;
   --c-link: #2997ff;
   --c-hairline: rgba(255, 255, 255, 0.12);
+  --c-field: #1d1d1f;
+  --c-field-border: rgba(255, 255, 255, 0.55);
+  --c-field-border-hover: rgba(255, 255, 255, 0.75);
   --c-overlay: rgba(29, 29, 31, 0.8);
   --c-danger: #ff453a;
   --c-danger-hover: #ff6b5e;

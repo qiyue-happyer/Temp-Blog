@@ -237,6 +237,7 @@ anonymous_write_allowed = SITE_PUBLIC AND ALLOW_ANONYMOUS_WRITE
 | `npm run probe:header` | 验证移动端菜单（Reka Collapsible）的开合、`aria-expanded` 与路由后自动收起 |
 | `npm run probe:pill` | 验证导航当前页胶囊（黑底白字）与跨页滑动动画、标签间距仍为 48px |
 | `npm run probe:shell` | 验证导航常驻（登录页/后台不显示）、各页导航几何一致、短页面页脚贴底 |
+| `npm run probe:fields` | 验证表单控件描边在明暗两主题下的对比度（WCAG 1.4.11 ≥3.0）与文字对比度（AA ≥4.5） |
 
 后端单独调试：
 
@@ -349,6 +350,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 当前页胶囊 | `scripts/probe-nav-pill.mjs` 19 项全过：胶囊与激活项几何完全吻合（dx=0）、底色 `rgb(29,29,31)`、激活文字白、胶囊圆角 980px、未激活项透明次级灰、`transition` 只跑 `transform`/`width`（0.32s）；点「关于」后 90ms 采样 `translateX` 为 123.01（中途），最终停住——确认是「滑过去」而不是重新渲染。深色主题下胶囊自动反白 `rgb(245,245,247)`。文章页/搜索页没有激活项时胶囊留在原处并隐藏，**重新出现时靠 `:key` 换新节点重播 `pill-enter` 入场动画**——否则停在原 tab 上时位移为零，看起来就是「直接出现」 |
 | 导航常驻 | `scripts/probe-shell.mjs` 11 项全过：5 个阅读页都有且只有一个 header、登录页与后台不渲染阅读端 header、各页 `navX`/`brandX` 完全一致、`.page-shell` 顶边紧贴 48px 导航、404 短页面文档高度恰为视口高且页脚贴底 |
 | 首页版式 | 精选区与最新文章区都用左图右文的横向卡片（`PostCardRow`，168px 缩略图 + 右侧标题/两行摘要/meta/标签），不再有竖版大卡网格；精选区上下留白收到 `--s-6`(64px)，1440px 下两块卡片同为 652×157 且左边缘对齐（x=394），首页文档高由 2397 降到 2074 |
+| 输入框可见性 | 表单控件统一白底 + `1px` 深描边（`--c-field` / `--c-field-border`，浅色 55% 黑、深色 55% 白，悬停 75%）。旧方案用 `--c-hairline`(8% 黑) 时描边与白色面板对比度仅 1.0x，肉眼分不出输入框边界；现实测浅色描边/面板 **4.742**、深色 **5.913**（WCAG 1.4.11 门槛 3.0），文字/底色 16.83 / 15.457（AA 门槛 4.5）。`npm run probe:fields` 覆盖登录页、搜索页、写文章、设置四页 × 明暗两主题 |
 
 ---
 
