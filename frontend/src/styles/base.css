@@ -12,6 +12,13 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 72px;
+  /*
+   * 常驻滚动条槽位。短页面无滚动条、长页面有滚动条时，clientWidth 会在
+   * 1440 / 1425 之间跳变，导致所有 margin:0 auto 的居中内容横向偏移 7.5px
+   * —— 这正是切换页面时导航"偏移"的根因。both-edges 让左右各留一条槽位，
+   * 内容始终相对视口真正居中，而不是被右侧滚动条挤偏。
+   */
+  scrollbar-gutter: stable both-edges;
 }
 
 body {
