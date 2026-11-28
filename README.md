@@ -375,6 +375,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 文章页版心 | 两栏 `grid-template-columns: 208px minmax(0, 1fr)`、`gap: 48px`、`width: 100%`。1440px 下目录 208px（x=174）、正文 836px（x=430）、标题与封面同为 1092px 并左对齐到 x=174；1100px 以下目录收起、正文回到 700px 窄栏；390px 正文 342px。**`width: 100%` 不能省**：父级 `.post-view` 是纵向 flex，`margin: 0 auto` 的优先级高于 stretch，只写 `max-width` 会让 grid 按 max-content 收缩成 611px、正文只剩 326px（改前就是这个状态）。`npm run probe:post` 覆盖以上全部几何 |
 | 输入框可见性 | 表单控件统一白底 + `1px` 深描边（`--c-field` / `--c-field-border`，浅色 55% 黑、深色 55% 白，悬停 75%）。旧方案用 `--c-hairline`(8% 黑) 时描边与白色面板对比度仅 1.0x，肉眼分不出输入框边界；现实测浅色描边/面板 **4.742**、深色 **5.913**（WCAG 1.4.11 门槛 3.0），文字/底色 16.83 / 15.457（AA 门槛 4.5）。`npm run probe:fields` 覆盖登录页、搜索页、写文章、设置四页 × 明暗两主题 |
 | 托管平台 DATABASE_URL | 面板给的 `mysql://…?ssl-mode=REQUIRED` 可原样粘贴，`config.py` 自动改写为 `mysql+asyncmy://…?ssl_check_hostname=false`。7 组输入实测（面板原样 / 已正确 / 本地 / `ssl=true` / `ssl_ca` / postgres / 带空格）解析出的连接参数 `unsupported kwargs` 全为空、口令原样还原；`MYSQL_URL` 与 `MYSQL_*` 两种注入方式也能自动拼出连接串 |
+| 托管平台依赖 | `pillow` 固定 `12.2.0`（不是 `uv.lock` 的 13.x）：Pillow 13 不再发布 manylinux2014 轮子，旧镜像只能回退编译 sdist 并在 `RequiredDependencyException: zlib` 处失败——这正是 Altare「Python app 未能安装」的成因。`--only-binary :all:` 在 manylinux2014/manylinux_2_28 × x86_64/aarch64 × py3.12/3.13 六种组合下均解析出全部 46 包、零编译；Linux 上实跑 `app.services.media` 的 PNG→WebP 与魔数校验通过 |
 
 ---
 
@@ -415,15 +416,37 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 
 - `requirements.txt` 是给 pip 类平台的固定版本清单；`backend/pyproject.toml` 仍是本地 uv 工作流的真源。
 - **Python 版本必须显式选 3.12**：`asyncmy` 只有 cp312 的预编译 wheel，且 `pyproject.toml` 锁的是 `>=3.12,<3.13`。平台默认的 3.13 会去编译 C 扩展而失败。
+- **`pillow` 在 `requirements.txt` 里固定为 `12.2.0`，不是 `uv.lock` 里的 13.x**，见下节。
 - 启动命令里的三步都不能省：`alembic upgrade head` 建表、`seed` 写初始管理员与站点配置（都幂等）、最后才是 uvicorn。空库直接起服务会全 500。
 - 前端必须先 `npm run build`：`backend/app/main.py` 只在 `frontend/dist/index.html` 存在时才挂载静态资源并做 SPA 兜底。
 - 构建命令里的 `--cache /tmp/npm-cache` 是刻意的：仓库根 `.npmrc` 把 npm 缓存钉在 `D:\Code\.cache\npm`，那个路径在 Linux 构建机上不存在。
 
-### 2. 健康检查
+### 2. 为什么 pillow 固定为 12.2.0
+
+托管构建机的镜像通常比本机旧（glibc 2.17 / manylinux2014 基线）。Pillow 13 起**不再发布 manylinux2014 轮子**，只有 `manylinux_2_28`：
+
+| Pillow | manylinux2014 轮子 | manylinux_2_28 轮子 |
+| --- | --- | --- |
+| `13.0.0` | 0 | 18 |
+| `12.2.0` | 16 | 16 |
+
+在旧镜像上拿不到轮子，pip 会回退去编译 sdist，然后因为镜像里没有 zlib / libjpeg 头文件而失败：
+
+```
+The headers or library files could not be found for zlib,
+RequiredDependencyException: zlib
+ERROR: Failed building wheel for pillow
+```
+
+这就是 Altare 上「Python app 未能安装」的真正原因（安装步骤的日志框是空的，看不出这条）。`12.2.0` 是**仍然发布 manylinux2014 轮子的最新版本**，所以整份清单回到了「纯下载轮子、零编译」。
+
+已验证：`--only-binary :all:` 在 `manylinux2014` 与 `manylinux_2_28`、`x86_64` 与 `aarch64`、Python 3.12 与 3.13 六种组合下都能解析出全部 46 个包且不需要任何编译器；在 Linux 上装完后实跑了 `app.services.media` 的 PNG → WebP 转换与魔数校验。
+
+### 3. 健康检查
 
 填 **`/api/v1/health`**，不是 `/health`。`/health` 会命中 SPA 兜底返回 `index.html`（HTTP 200，但内容是前端页面），拿它当探针等于永远健康。真实探针返回 `{"status":"ok","database":"ok"}`。
 
-### 3. DATABASE_URL：面板给什么就粘什么
+### 4. DATABASE_URL：面板给什么就粘什么
 
 托管面板通常给出这种**给 `mysql` 命令行用**的连接串：
 
@@ -445,7 +468,7 @@ mysql://user:pass@host:port/db?ssl-mode=REQUIRED
 
 > 口令里出现 `@` `: / ? # % &` 空格时仍需 URL 编码（`@`→`%40`、`:`→`%3A`、`/`→`%2F`、`#`→`%23`、`%`→`%25`、`?`→`%3F`、`&`→`%26`、空格→`%20`）。PowerShell 用 `[uri]::EscapeDataString('口令')`，Python 用 `from urllib.parse import quote; quote('口令', safe='')`。
 
-### 4. 必须设置的环境变量
+### 5. 必须设置的环境变量
 
 | 键 | 说明 |
 | --- | --- |
@@ -457,7 +480,7 @@ mysql://user:pass@host:port/db?ssl-mode=REQUIRED
 | `SITE_PUBLIC` / `ALLOW_ANONYMOUS_READ` / `ALLOW_ANONYMOUS_WRITE` | 门禁三开关，见「五」 |
 | `COOKIE_SECURE=true` | 走 HTTPS 时必开 |
 
-### 5. 两个必须知道的限制
+### 6. 两个必须知道的限制
 
 - **磁盘是临时的**：App Hosting 类平台每次 redeploy 都会替换文件系统，`data/media`（上传的图片）和 `data/drive`（网盘文件）会丢。要长期保存得接对象存储。
 - **托管数据库可能只在平台内网可达**：某些平台给出的 `*.db.<平台域名>` 主机名在公共 DNS 里查不到（NXDOMAIN），只能从同平台的 app 内部访问。在本机拿那条 URL 连不上是正常现象，不代表配置错。
