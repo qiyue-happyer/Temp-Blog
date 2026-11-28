@@ -239,6 +239,7 @@ anonymous_write_allowed = SITE_PUBLIC AND ALLOW_ANONYMOUS_WRITE
 | `npm run probe:shell` | 验证导航常驻（登录页/后台不显示）、各页导航几何一致、短页面页脚贴底 |
 | `npm run probe:fields` | 验证表单控件描边在明暗两主题下的对比度（WCAG 1.4.11 ≥3.0）与文字对比度（AA ≥4.5） |
 | `npm run probe:home` | 验证首页结构：问候语 hero、两块卡片网格、上图下信息、桌面多列 / 手机单列（需 Chrome 9222） |
+| `npm run probe:post` | 验证文章页版心：目录靠左窄栏、正文 ≥780px、标题/封面/正文左对齐、手机端目录收起（需 Chrome 9222） |
 
 后端单独调试：
 
@@ -352,6 +353,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 导航常驻 | `scripts/probe-shell.mjs` 11 项全过：5 个阅读页都有且只有一个 header、登录页与后台不渲染阅读端 header、各页 `navX`/`brandX` 完全一致、`.page-shell` 顶边紧贴 48px 导航、404 短页面文档高度恰为视口高且页脚贴底 |
 | 首页版式 | 三段式：①`hero` 只放按时段变化的问候语（`<5 夜深了`、`<11 早上好`、`<13 中午好`、`<18 下午好`、其余 `晚上好`，有作者名时落款「，我是 X」），`min-height: 40vh`；②「最近文章」；③「公开资源」= 网盘里 `is_public` 的文件，图片类直接取内联预览当封面、其余用 `DriveFileIcon fill` 铺满 16:9 色块并按 `cqw` 缩放扩展名。两块都用「上图下信息」竖卡（`PostCard` / `.file-card`），`.card-grid` 为 `repeat(auto-fill, minmax(240px, 1fr))`：1440px 排 4 列各 255px、768px 排 2 列各 333px、390px 单列 342px，文档高 1703 / 2501 / 3060。资源区即使为空也保留版位，路人只看到「还没有公开的资源」，站长额外看到「去网盘开放几个 →」 |
 | 首页公开资源 | 数据来自 `GET /api/v1/drive`（`ReadAccess` 门禁），首页取 8 条。私有模式下路人请求 401 时静默降级为空列表，不弹错条打断阅读。`npm run probe:home` 17 项覆盖：问候语存在且只有一行、hero 高度 360px（40vh，不再占满一屏）、两个区块顺序与网格数、每张卡「图片在上、标题在其下」、媒体位保持 16:9、桌面 4 列 255px、手机单列 342px 且无横向溢出、空态文案与「去网盘开放几个 →」仅站长可见 |
+| 文章页版心 | 两栏 `grid-template-columns: 208px minmax(0, 1fr)`、`gap: 48px`、`width: 100%`。1440px 下目录 208px（x=174）、正文 836px（x=430）、标题与封面同为 1092px 并左对齐到 x=174；1100px 以下目录收起、正文回到 700px 窄栏；390px 正文 342px。**`width: 100%` 不能省**：父级 `.post-view` 是纵向 flex，`margin: 0 auto` 的优先级高于 stretch，只写 `max-width` 会让 grid 按 max-content 收缩成 611px、正文只剩 326px（改前就是这个状态）。`npm run probe:post` 覆盖以上全部几何 |
 | 输入框可见性 | 表单控件统一白底 + `1px` 深描边（`--c-field` / `--c-field-border`，浅色 55% 黑、深色 55% 白，悬停 75%）。旧方案用 `--c-hairline`(8% 黑) 时描边与白色面板对比度仅 1.0x，肉眼分不出输入框边界；现实测浅色描边/面板 **4.742**、深色 **5.913**（WCAG 1.4.11 门槛 3.0），文字/底色 16.83 / 15.457（AA 门槛 4.5）。`npm run probe:fields` 覆盖登录页、搜索页、写文章、设置四页 × 明暗两主题 |
 
 ---

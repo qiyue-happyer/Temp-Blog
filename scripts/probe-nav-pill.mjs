@@ -51,6 +51,19 @@ async function goto(path) {
   await sleep(1200)
 }
 
+/**
+ * 主题是被 localStorage 记住的，而截图脚本会把它写成 dark。不钉住的话
+ * 本探针在深色主题下跑：胶囊反白（245,245,247），断言里的浅色色值全挂。
+ * 所以每次导航后显式写回 light 并重载一次。
+ */
+async function pinLightTheme() {
+  await rpc(ws, ++seq, 'Page.navigate', { url: base + '/' })
+  await sleep(900)
+  await evaluate(`localStorage.setItem('purin.theme', 'light')`)
+  await rpc(ws, ++seq, 'Page.reload', { ignoreCache: true })
+  await sleep(900)
+}
+
 async function evaluate(expression) {
   const res = await rpc(ws, ++seq, 'Runtime.evaluate', {
     expression,
@@ -106,6 +119,7 @@ const PILL_SNAPSHOT = `(() => {
 })()`
 
 // ---------- home: pill on 首页 ----------
+await pinLightTheme()
 await goto('/')
 const home = await evaluate(PILL_SNAPSHOT)
 check('pill element exists', !home.missing, JSON.stringify(home).slice(0, 120))

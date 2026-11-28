@@ -21,6 +21,7 @@
     "probe:shell": "node scripts/probe-shell.mjs http://127.0.0.1:8000",
     "probe:fields": "node scripts/probe-fields.mjs http://127.0.0.1:8000 --login admin PurinAdmin!2026",
     "probe:home": "node scripts/probe-home.mjs http://127.0.0.1:8000 --login admin PurinAdmin!2026",
+    "probe:post": "node scripts/probe-post.mjs http://127.0.0.1:8000",
     "check:disk": "powershell -ExecutionPolicy Bypass -File scripts/check-disk.ps1"
   },
   "engines": {

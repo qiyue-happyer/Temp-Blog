@@ -658,12 +658,16 @@
 
 .post-layout {
   display: grid;
-  /* 目录在左（220px），正文在右；正文列拿到剩余宽度 */
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: var(--s-6);
+  /* 目录在左（208px），正文在右；正文列拿到剩余宽度。
+     width:100% 是必须的：父级 .post-view 是纵向 flex，`margin:0 auto`
+     会让 grid 在交叉轴上按 max-content 收缩（实测正文只剩 326px），
+     auto margin 优先级高于 stretch，只有显式给宽度才撑满。
+     不再设 max-width：与上面的标题/封面同宽对齐，正文约 836px，
+     17px 字号下每行 ~75 字，仍在舒适阅读区间。 */
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: var(--s-5);
   align-items: start;
-  max-width: var(--w-content);
-  margin: 0 auto;
+  width: 100%;
 }
 
 .toc {

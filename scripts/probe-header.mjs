@@ -37,6 +37,11 @@ const ws = new WebSocket(target.webSocketDebuggerUrl)
 await new Promise((r) => ws.addEventListener('open', r, { once: true }))
 await rpc(ws, ++seq, 'Page.enable')
 await rpc(ws, ++seq, 'Runtime.enable')
+// 这个探针断言的全是「匿名访客看到什么」。Chrome 9222 是常驻实例，别的探针
+// （e2e / probe:ui / probe:fields）会在里面登录并留下 refresh cookie，不清干净的
+// 话本探针会以站长身份跑，导航多出「归档」、/archive 直接放行，六条断言全挂。
+await rpc(ws, ++seq, 'Network.enable')
+await rpc(ws, ++seq, 'Network.clearBrowserCookies')
 
 async function viewport(width, height) {
   await rpc(ws, ++seq, 'Emulation.setDeviceMetricsOverride', {
