@@ -11,11 +11,13 @@ import AppSkeleton from '@/components/AppSkeleton.vue'
 import PostCard from '@/components/PostCard.vue'
 import PostList from '@/components/PostList.vue'
 import TagPill from '@/components/TagPill.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { useToastStore } from '@/stores/toast'
 import { applyDocumentTitle, setCanonical, setJsonLd, setMeta } from '@/utils/dom'
 
 const site = useSiteStore()
+const auth = useAuthStore()
 const toast = useToastStore()
 
 const posts = ref<PostListItem[]>([])
@@ -92,7 +94,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
         <h1 class="t-display-1 hero__title">{{ heroTitle }}</h1>
         <p class="hero__lead t-body c-secondary">{{ heroText }}</p>
         <div class="hero__actions">
-          <RouterLink to="/archive" class="btn">开始阅读</RouterLink>
+          <RouterLink to="/tags" class="btn">开始阅读</RouterLink>
           <RouterLink to="/about" class="btn btn--ghost">关于这里</RouterLink>
         </div>
       </div>
@@ -102,7 +104,8 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
       <div class="shell shell--content">
         <header class="section-head">
           <h2 class="t-title-2">精选</h2>
-          <RouterLink to="/archive" class="section-head__more t-caption">查看全部 →</RouterLink>
+          <!-- 归档只有站长能进，路人看不到入口 -->
+          <RouterLink v-if="auth.isAuthenticated" to="/archive" class="section-head__more t-caption">查看全部 →</RouterLink>
         </header>
         <div class="featured-grid">
           <template v-if="loading">

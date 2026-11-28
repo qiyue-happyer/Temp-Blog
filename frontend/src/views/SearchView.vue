@@ -103,9 +103,9 @@ watch(
     <EmptyState
       v-else-if="searched && !hits.length"
       title="没有找到相关文章"
-      description="换个关键词试试，或浏览归档。"
-      action-label="查看归档"
-      action-to="/archive"
+      description="换个关键词试试，或从标签逛起。"
+      action-label="浏览标签"
+      action-to="/tags"
     />
     <ol v-else-if="hits.length" class="search-results">
       <li v-for="hit in hits" :key="hit.id">

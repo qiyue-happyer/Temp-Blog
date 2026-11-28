@@ -7,7 +7,7 @@
 const CDP = 'http://127.0.0.1:9222'
 const argv = process.argv.slice(2)
 const base = argv.shift()
-const paths = argv.length ? argv : ['/', '/archive', '/tags', '/about', '/links']
+const paths = argv.length ? argv : ['/', '/tags', '/about', '/links', '/search']
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function rpc(ws, id, method, params = {}) {

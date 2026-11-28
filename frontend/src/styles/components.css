@@ -47,7 +47,8 @@
 .site-nav__links {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  /* Roomy Apple-style spacing: 13px labels need air between them or the bar reads as one word. */
+  gap: var(--s-5);
 }
 
 .site-nav__link {

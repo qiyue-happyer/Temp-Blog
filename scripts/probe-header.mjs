@@ -109,14 +109,14 @@ check('open trigger exposes data-state=open', opened.state === 'open', `state=${
 check('aria-controls points at the panel', Boolean(opened.panelId) && opened.controls === opened.panelId, `controls=${opened.controls} panel=${opened.panelId}`)
 check('mobile panel renders as flex', opened.display === 'flex', `display=${opened.display}`)
 check(
-  'mobile panel lists every nav entry',
-  JSON.stringify(opened.links) === JSON.stringify(['首页', '归档', '标签', '关于', '友链', '搜索']),
+  'mobile panel lists every public nav entry',
+  JSON.stringify(opened.links) === JSON.stringify(['首页', '标签', '关于', '友链', '搜索']),
   JSON.stringify(opened.links),
 )
 
 const navResult = await evaluate(`(async () => {
   const panel = document.querySelector('.site-nav__mobile')
-  const link = [...panel.querySelectorAll('.site-nav__link')].find((a) => a.textContent.trim() === '归档')
+  const link = [...panel.querySelectorAll('.site-nav__link')].find((a) => a.textContent.trim() === '标签')
   link.click()
   await new Promise((r) => setTimeout(r, 900))
   const after = document.querySelector('.site-nav__mobile')
@@ -129,7 +129,7 @@ const navResult = await evaluate(`(async () => {
     active: [...document.querySelectorAll('.site-nav__mobile .site-nav__link.is-active')].map((a) => a.textContent.trim()),
   }
 })()`)
-check('following a mobile link navigates', navResult.path === '/archive', `path=${navResult.path}`)
+check('following a mobile link navigates', navResult.path === '/tags', `path=${navResult.path}`)
 check('mobile panel closes after navigation', navResult.expanded === 'false' && navResult.panelHidden, JSON.stringify(navResult))
 
 // ---------- desktop ----------
@@ -148,8 +148,23 @@ const desktop = await evaluate(`(() => {
 })()`)
 check('desktop hides the toggle button', desktop.toggleDisplay === 'none', `display=${desktop.toggleDisplay}`)
 check('desktop shows the nav links', desktop.linksDisplay === 'flex', `display=${desktop.linksDisplay}`)
-check('desktop lists every nav entry', JSON.stringify(desktop.links) === JSON.stringify(['首页', '归档', '标签', '关于', '友链']), JSON.stringify(desktop.links))
+check('desktop lists every public nav entry', JSON.stringify(desktop.links) === JSON.stringify(['首页', '标签', '关于', '友链']), JSON.stringify(desktop.links))
+// 归档是站长自己的浏览工具，路人既看不到入口，也不能直连进去。
+check('anonymous visitors never see the archive entry', !desktop.links.includes('归档'), JSON.stringify(desktop.links))
 check('desktop keeps the mobile panel hidden', desktop.panelHidden, JSON.stringify({ present: desktop.panelPresent }))
+
+// ---------- owner-only archive ----------
+// A signed-out browser typing /archive must land on the login screen, not on
+// the archive itself: hiding the nav entry alone would be security theatre.
+await goto('/archive')
+const archiveGuard = await evaluate(`({
+  path: location.pathname,
+  search: location.search,
+  hasArchiveHeading: Boolean([...document.querySelectorAll('h1')].find((h) => h.textContent.trim() === '归档')),
+})`)
+check('anonymous /archive redirects to login', archiveGuard.path === '/login', JSON.stringify(archiveGuard))
+check('redirect keeps the intended destination', archiveGuard.search.includes('redirect=%2Farchive') || archiveGuard.search.includes('redirect=/archive'), `search=${archiveGuard.search}`)
+check('anonymous /archive renders no archive content', !archiveGuard.hasArchiveHeading, JSON.stringify(archiveGuard))
 
 await rpc(ws, ++seq, 'Page.navigate', { url: 'about:blank' })
 ws.close()

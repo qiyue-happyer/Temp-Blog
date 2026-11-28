@@ -3,9 +3,11 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 
 const site = useSiteStore()
+const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -18,7 +20,19 @@ const fallback = [
   { label: '友链', to: '/links' },
 ]
 
-const links = computed(() => (site.navLinks.length ? site.navLinks : fallback))
+/**
+ * Routes that belong to the owner only.  The archive is a "see every post at
+ * once" tool for the admin, so passers-by never get an entry point for it.
+ * The backend nav_links from the database still contain /archive, hence the
+ * filter also applies to the configured links, not just the fallback.
+ */
+const ownerOnlyPaths = new Set(['/archive'])
+
+const links = computed(() => {
+  const configured = site.navLinks.length ? site.navLinks : fallback
+  if (auth.isAuthenticated) return configured
+  return configured.filter((link) => !ownerOnlyPaths.has(link.to))
+})
 const scrolled = ref(false)
 /** Mobile menu state, owned by Reka Collapsible (`aria-expanded` / `aria-controls` come for free). */
 const menuOpen = ref(false)

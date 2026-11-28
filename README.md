@@ -203,6 +203,18 @@ anonymous_write_allowed = SITE_PUBLIC AND ALLOW_ANONYMOUS_WRITE
 
 回滚按相反顺序即可。后台「设置 → 访问门禁」会只读显示当前三项状态。
 
+**站长专属内容**
+
+归档是站长自己的「一眼看完所有文章」工具，即使在公开站点也对路人关闭：
+
+| 位置 | 行为 |
+| --- | --- |
+| 导航栏 / 移动菜单 | 匿名访客看不到「归档」这一项（`SiteHeader.vue` 按登录态过滤，DB 里的 `nav_links` 同样过滤） |
+| `/archive` 路由 | `meta.requiresAuth`，匿名直连被重定向到 `/login?redirect=/archive` |
+| `GET /api/v1/archives` | 匿名一律 `401`，与站点公开开关无关 |
+| `sitemap.xml` | 不输出 `/archive` |
+| 首页入口 | 「开始阅读」指向 `/tags`；「查看全部 →」仅登录后显示 |
+
 ---
 
 ## 六、常用命令
@@ -313,7 +325,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 
 | 项目 | 结果 |
 | --- | --- |
-| 端到端冒烟（44 端点） | 57 passed / 0 failed |
+| 端到端冒烟（44 端点） | 59 passed / 0 failed |
 | 前端类型检查 + 构建 | `vue-tsc -b` 通过；`vite build` ✓ |
 | 私有门禁 | 只读接口 401、feed 401、`robots.txt` Disallow、head 无 RSS alternate |
 | 公开模式（演练后已回滚） | 匿名只读 200、匿名写仍 401、robots 带 Sitemap |
@@ -327,9 +339,11 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 浏览器 e2e | 登录 → 新建文章 → 实时预览 → Ctrl+S → 路由跳转 → 刷新持久化 → 清理，9 项全过 |
 | 网盘模块 | 后端冒烟 34 passed（上传/可见性/匿名门禁/下载计数/中文名）；后台页浅色/深色/390px 截图目检通过；私有模式匿名 `/api/v1/drive` 401 |
 | 交互组件（Reka UI） | `scripts/probe-reka-ui.mjs` 30 项全过：弹窗居中 dx/dy=0、锁滚零横向位移、ESC 关闭、`role=dialog`+`aria-labelledby`、开关 `role=switch`/`aria-checked`/`label[for]` 对齐、Toast 在 `ol.toast-host > li` 内且 3.8s 自动消失、确认框标题正确 |
-| 切页位移 | `scripts/probe-nav-shift.mjs`：6 个路由 `.site-nav__links` 的 x 全部 602.61，跨页 spread=0px |
+| 切页位移 | `scripts/probe-nav-shift.mjs`：6 个路由 `.site-nav__links` 的 x 全部 617.61，跨页 spread=0px |
 | 表单控件（Reka Select / Checkbox） | `scripts/probe-controls.mjs` 26 项全过：状态下拉是 `role=combobox` 的按钮、ArrowDown 开合与 Esc 关闭、`aria-controls` 指向 listbox、选中回填「已发布」、页面零原生 `<select>`；置顶勾选框 `role=checkbox` 可点方框与文字切换；表格全选 4 个勾选框联动且批量栏显示「已选 3 篇」 |
-| 移动端菜单（Reka Collapsible） | `scripts/probe-header.mjs` 18 项全过：390px 下触发按钮 `aria-expanded`/`aria-controls` 指向面板、面板收起时 `hidden`、展开列出全部 6 项、点内链跳转后自动收起；1440px 下按钮隐藏、横向链接完整 |
+| 移动端菜单（Reka Collapsible） | `scripts/probe-header.mjs` 21 项全过：390px 下触发按钮 `aria-expanded`/`aria-controls` 指向面板、面板收起时 `hidden`、展开列出全部公开项、点内链跳转后自动收起；1440px 下按钮隐藏、横向链接完整；匿名访问 `/archive` 被重定向到登录页 |
+| 归档权限 | 归档只给站长看：导航里不出现「归档」、`/archive` 路由带 `requiresAuth`（匿名直连跳登录）、`GET /api/v1/archives` 匿名 401、`sitemap.xml` 不再输出 `/archive`、首页「开始阅读」改指 `/tags` |
+| 导航间距 | `.site-nav__links` 的 `gap` 用 `--s-5`（48px）；1440px 实测 4 项各 26px、相邻间距精确 48px，Apple 风留白 |
 
 ---
 

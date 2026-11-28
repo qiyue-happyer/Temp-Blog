@@ -243,9 +243,16 @@ def run(base: str) -> None:
     check("short query falls back", r.status_code == 200, r.text[:200])
     r = client.get("/api/v1/archives")
     check("archives", r.status_code == 200 and isinstance(r.json(), list), r.text[:200])
+    # 归档只给站长看：即使是公开站点，匿名请求也必须 401。
+    anon = httpx.Client(base_url=base, timeout=30.0, trust_env=False)
+    r_anon = anon.get("/api/v1/archives")
+    anon.close()
+    check("archives require login", r_anon.status_code == 401, str(r_anon.status_code))
     for path, marker in (("/rss.xml", "<rss"), ("/atom.xml", "<feed"), ("/sitemap.xml", "<urlset")):
         r = client.get(path)
         check(f"{path} 200", r.status_code == 200 and marker in r.text, str(r.status_code))
+    r = client.get("/sitemap.xml")
+    check("sitemap omits owner-only archive", "/archive" not in r.text, r.text[:200])
 
     print("\n[cleanup]")
     r = client.delete(f"/api/v1/posts/{post_id}", params={"permanent": True})
