@@ -2,45 +2,55 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { postsApi, tagsApi } from '@/api'
+import { driveApi, postsApi } from '@/api'
 import { errorMessage } from '@/api/http'
-import type { PostListItem, Tag } from '@/api/types'
+import type { DriveFile, PostListItem } from '@/api/types'
 import PageShell from '@/components/PageShell.vue'
 import Pagination from '@/components/Pagination.vue'
 import AppSkeleton from '@/components/AppSkeleton.vue'
-import PostCardRow from '@/components/PostCardRow.vue'
-import PostList from '@/components/PostList.vue'
-import TagPill from '@/components/TagPill.vue'
+import DriveFileIcon from '@/components/DriveFileIcon.vue'
+import PostCard from '@/components/PostCard.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { useToastStore } from '@/stores/toast'
 import { applyDocumentTitle, setCanonical, setJsonLd, setMeta } from '@/utils/dom'
+import { formatBytes, fromNow } from '@/utils/format'
 
 const site = useSiteStore()
 const auth = useAuthStore()
 const toast = useToastStore()
 
 const posts = ref<PostListItem[]>([])
-const featured = ref<PostListItem[]>([])
-const tags = ref<Tag[]>([])
-const loading = ref(true)
 const page = ref(1)
 const pages = ref(1)
 const total = ref(0)
+const loading = ref(true)
 
-const heroTitle = computed(() => site.config.subtitle || site.title)
+const files = ref<DriveFile[]>([])
+const fileTotal = ref(0)
+const filesLoading = ref(true)
+
+/**
+ * 问候语跟着一天的时间走，比一句固定标语更像「有人在这里」。
+ * 只在挂载时取一次，不随分钟变化——首页不会长开着盯这个字。
+ */
+const greeting = ref('你好')
+function pickGreeting(): string {
+  const hour = new Date().getHours()
+  if (hour < 5) return '夜深了'
+  if (hour < 11) return '早上好'
+  if (hour < 13) return '中午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+}
+
+const eyebrow = computed(() => site.config.subtitle || site.title)
 const heroText = computed(
   () => site.config.description || '这里记录关于代码、设计与生活的一些想法。',
 )
 
-async function loadTags(): Promise<void> {
-  try {
-    const all = await tagsApi.list()
-    tags.value = [...all].sort((a, b) => (b.post_count ?? 0) - (a.post_count ?? 0)).slice(0, 12)
-  } catch {
-    tags.value = []
-  }
-}
+/** 一行问候的落款：有作者名就署上，没有就省掉，避免出现「，」的孤零零标点。 */
+const greetingTail = computed(() => (site.config.author ? `，我是${site.config.author}` : ''))
 
 async function loadPosts(target = 1): Promise<void> {
   loading.value = true
@@ -50,14 +60,36 @@ async function loadPosts(target = 1): Promise<void> {
     page.value = data.meta.page
     pages.value = data.meta.pages
     total.value = data.meta.total
-    if (target === 1) {
-      featured.value = data.items.filter((item) => item.is_pinned).slice(0, 2)
-    }
   } catch (error) {
     toast.error(errorMessage(error, '文章加载失败'))
   } finally {
     loading.value = false
   }
+}
+
+/**
+ * 公开资源 = 站长在网盘里打开了「对外开放」的文件。
+ * 桌面是 4 列网格，取 8 个正好铺两行；再多就留给网盘页。
+ */
+async function loadFiles(): Promise<void> {
+  filesLoading.value = true
+  try {
+    const data = await driveApi.publicList({ page: 1, size: 8 })
+    files.value = data.items
+    fileTotal.value = data.meta.total
+  } catch {
+    // 门禁关闭（私有模式）时路人会拿到 401，这只是「没有公开资源」，
+    // 不该在首页弹一个红色报错打断阅读。
+    files.value = []
+    fileTotal.value = 0
+  } finally {
+    filesLoading.value = false
+  }
+}
+
+/** 图片类文件直接用内联方式取回来当封面，其它类型走类型色块。 */
+function previewUrl(file: DriveFile): string {
+  return `${file.url}?inline=true&download=false`
 }
 
 function changePage(target: number): void {
@@ -79,8 +111,9 @@ function applySeo(): void {
 }
 
 onMounted(async () => {
+  greeting.value = pickGreeting()
   applySeo()
-  await Promise.all([loadPosts(1), loadTags()])
+  await Promise.all([loadPosts(1), loadFiles()])
 })
 
 watch(() => site.config.posts_per_page, () => void loadPosts(1))
@@ -89,54 +122,35 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 <template>
   <PageShell bleed>
     <section class="hero">
-      <div class="hero__inner">
-        <p class="hero__eyebrow t-caption">{{ site.config.author ? `by ${site.config.author}` : 'PERSONAL BLOG' }}</p>
-        <h1 class="t-display-1 hero__title">{{ heroTitle }}</h1>
-        <p class="hero__lead t-body c-secondary">{{ heroText }}</p>
-        <div class="hero__actions">
-          <RouterLink to="/tags" class="btn">开始阅读</RouterLink>
-          <RouterLink to="/about" class="btn btn--ghost">关于这里</RouterLink>
-        </div>
+      <div class="shell shell--content hero__inner">
+        <p class="hero__eyebrow t-caption">{{ eyebrow }}</p>
+        <h1 class="hero__title">
+          {{ greeting }}<span class="hero__tail">{{ greetingTail }}</span>
+        </h1>
+        <p class="hero__lead t-body">{{ heroText }}</p>
       </div>
     </section>
 
-    <section v-if="featured.length || loading" class="section section--featured">
-      <div class="shell shell--narrow">
+    <section class="section">
+      <div class="shell shell--content">
         <header class="section-head">
-          <h2 class="t-title-2">精选</h2>
-          <!-- 归档只有站长能进，路人看不到入口 -->
-          <RouterLink v-if="auth.isAuthenticated" to="/archive" class="section-head__more t-caption">查看全部 →</RouterLink>
-        </header>
-        <!--
-          Featured posts use the same horizontal row card as the latest list so
-          the pinned entry reads as a wide banner instead of a tall centred
-          card — the old grid left a lot of empty tinted space around it.
-        -->
-        <div class="stack stack-2">
-          <template v-if="loading">
-            <div v-for="index in 2" :key="`featured-skeleton-${index}`" class="post-card post-card--row">
-              <AppSkeleton :rows="3" />
-            </div>
-          </template>
-          <PostCardRow v-for="post in featured" v-else :key="post.id" :post="post" class="reveal" />
-        </div>
-      </div>
-    </section>
-
-    <section class="section section--tight">
-      <div class="shell shell--narrow">
-        <header class="section-head">
-          <h2 class="t-title-2">最新文章</h2>
+          <h2 class="t-title-2">最近文章</h2>
           <span class="t-caption c-tertiary">共 {{ total }} 篇</span>
         </header>
 
-        <PostList
-          layout="row"
-          :posts="posts"
-          :loading="loading"
-          empty-title="还没有发布任何文章"
-          empty-description="登录后台写下第一篇吧。"
-        />
+        <div class="card-grid">
+          <template v-if="loading">
+            <div v-for="index in 4" :key="`post-skeleton-${index}`" class="post-card">
+              <div class="skeleton post-card__cover-skeleton" />
+              <AppSkeleton :rows="2" />
+            </div>
+          </template>
+          <PostCard v-for="post in posts" v-else :key="post.id" :post="post" class="reveal" />
+        </div>
+
+        <div v-if="!loading && !posts.length" class="empty-state">
+          <p class="empty-state__title">还没有发布任何文章</p>
+        </div>
 
         <Pagination
           v-if="pages > 1"
@@ -145,15 +159,62 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
           :total="total"
           @update:page="changePage"
         />
+      </div>
+    </section>
 
-        <div v-if="tags.length" class="tag-cloud">
-          <span class="t-caption c-tertiary">标签</span>
-          <TagPill
-            v-for="tag in tags"
-            :key="tag.id"
-            :tag="tag"
-            :count="tag.post_count"
-          />
+    <!--
+      公开资源是首页第二块内容，即使一个都没开放也保留版位——首页的
+      结构不该因为数据空了就少一节；空态只给站长一句「去网盘开放几个」，
+      路人看到的是干净的「还没有公开的资源」。
+    -->
+    <section class="section section--resources">
+      <div class="shell shell--content">
+        <header class="section-head">
+          <h2 class="t-title-2">公开资源</h2>
+          <span class="t-caption c-tertiary">
+            {{ files.length ? `共 ${fileTotal} 个文件，可直接下载` : '站长开放的文件会出现在这里' }}
+          </span>
+        </header>
+
+        <div class="card-grid">
+          <template v-if="filesLoading">
+            <div v-for="index in 4" :key="`file-skeleton-${index}`" class="card file-card">
+              <div class="skeleton file-card__media-skeleton" />
+              <AppSkeleton :rows="2" />
+            </div>
+          </template>
+          <a
+            v-for="file in files"
+            v-else
+            :key="file.id"
+            class="card file-card reveal"
+            :href="file.url"
+            :download="file.filename"
+          >
+            <span class="file-card__media">
+              <img
+                v-if="file.is_image"
+                class="file-card__image"
+                :src="previewUrl(file)"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <DriveFileIcon v-else fill :ext="file.ext" :mime="file.mime_type" />
+            </span>
+            <span class="file-card__name">{{ file.filename }}</span>
+            <span class="file-card__meta t-caption c-tertiary">
+              {{ formatBytes(file.size_bytes) }} · {{ fromNow(file.created_at) }}
+              <template v-if="file.download_count"> · {{ file.download_count }} 次下载</template>
+            </span>
+          </a>
+        </div>
+
+        <div v-if="!filesLoading && !files.length" class="empty-state">
+          <p class="empty-state__title">还没有公开的资源</p>
+          <RouterLink v-if="auth.isAuthenticated" to="/admin/drive" class="btn btn--ghost">
+            去网盘开放几个 →
+          </RouterLink>
         </div>
       </div>
     </section>
@@ -163,11 +224,13 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 <style scoped>
 .hero {
   position: relative;
-  min-height: 70vh;
+  /* 问候语只占一屏的上半：52vh 加下面 100px 的 section 内边距，
+     在 760px 高的视口里空出一整块接近 200px 的白色，看起来像断页。
+     40vh 让标题落到视觉中心偏上，卡片紧跟其后。 */
+  min-height: 40vh;
   display: grid;
   place-items: center;
-  text-align: center;
-  padding: var(--s-8) var(--s-3);
+  padding: var(--s-7) var(--s-3) var(--s-6);
   overflow: hidden;
 }
 .hero::before {
@@ -186,11 +249,11 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 }
 .hero__inner {
   position: relative;
-  max-width: 760px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--s-2);
+  text-align: center;
 }
 .hero__eyebrow {
   text-transform: uppercase;
@@ -198,26 +261,37 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   color: var(--c-ink-muted);
 }
 .hero__title {
-  max-width: 15ch;
+  font-family: var(--font-display);
+  font-size: var(--fs-display-2);
+  line-height: 1.05;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+  /* 大字收紧字距是 Apple 的做法；中文句子不折行才立得住 */
   text-wrap: balance;
 }
+.hero__tail {
+  color: var(--c-ink-muted);
+  font-weight: 400;
+}
 .hero__lead {
-  max-width: 34em;
+  max-width: 32em;
   margin-top: var(--s-1);
+  color: var(--c-ink-secondary);
+  text-wrap: pretty;
 }
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: var(--s-3);
-  justify-content: center;
+
+/* ============ 卡片网格 ============ */
+
+/* 「优先横向排列」：能塞几列就塞几列，窄屏才退回单列。
+   240px 的下限让 1092px 的版心稳定排到 4 列——3 列时单卡 348px，
+   对小屏幕和普通桌面都过大，读起来像画廊而不是列表。 */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--s-3);
+  align-items: stretch;
 }
-.section--featured {
-  background: var(--c-bg-alt);
-  /* Featured posts are a banner strip now, not a gallery: trim the vertical
-     rhythm so the tinted band hugs its content. */
-  padding: var(--s-6) 0;
-}
+
 .section-head {
   display: flex;
   align-items: baseline;
@@ -225,25 +299,87 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   gap: var(--s-2);
   margin-bottom: var(--s-3);
 }
-.section-head__more {
-  color: var(--c-link);
+
+.post-card__cover-skeleton {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: var(--s-3);
+  border-radius: var(--r-sm);
 }
-.tag-cloud {
+
+.section--resources {
+  padding-top: 0;
+}
+
+/* ============ 资源卡 ============ */
+
+.file-card {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: var(--s-5);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--c-hairline);
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--s-4);
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow var(--d-fast) var(--ease), transform var(--d-fast) var(--ease-out);
 }
+.file-card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-3px);
+  color: inherit;
+}
+.file-card__media {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  /* 与文章封面对齐：同一行里的卡片图片位一样高，网格才不会高低错落 */
+  aspect-ratio: 16 / 9;
+  margin-bottom: var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--c-bg-alt);
+  overflow: hidden;
+}
+.file-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.file-card__media-skeleton {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: var(--s-3);
+}
+.file-card__name {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 700;
+  /* 长文件名不撑破网格：两行截断 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.file-card__meta {
+  margin-top: auto;
+}
+
 @media (max-width: 734px) {
-  .section--featured {
-    padding: var(--s-5) 0;
-  }
   .hero {
-    min-height: 60vh;
+    min-height: 44vh;
     padding: 60px var(--s-3);
+  }
+  .hero__title {
+    font-size: var(--fs-title-1);
+  }
+  .card-grid {
+    grid-template-columns: 1fr;
+    gap: var(--s-2);
+  }
+}
+
+@media (max-width: 1023px) {
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   }
 }
 </style>

@@ -11,8 +11,15 @@ const props = withDefaults(
     ext?: string
     mime?: string
     size?: number
+    /**
+     * 铺满父容器（公开资源卡片用）。
+     * 表格行里那个 36px 的小方块需要一个固定尺寸，卡片封面位却希望
+     * 色块撑满 16:9 的整块版面——用同一个组件、两种排法，省掉一份
+     * 重复的类型配色表。
+     */
+    fill?: boolean
   }>(),
-  { ext: '', mime: '', size: 36 },
+  { ext: '', mime: '', size: 36, fill: false },
 )
 
 const CATEGORY: Record<string, string> = {
@@ -43,8 +50,8 @@ const label = computed(() => (cleanExt.value ? cleanExt.value.slice(0, 4) : 'FIL
 <template>
   <span
     class="dfi"
-    :class="`dfi--${category}`"
-    :style="{ '--sz': `${size}px` }"
+    :class="[`dfi--${category}`, { 'dfi--fill': fill }]"
+    :style="fill ? undefined : { '--sz': `${size}px` }"
     aria-hidden="true"
   >
     <span class="dfi__label">{{ label }}</span>
@@ -71,6 +78,20 @@ const label = computed(() => (cleanExt.value ? cleanExt.value.slice(0, 4) : 'FIL
   letter-spacing: 0.02em;
   line-height: 1;
   text-transform: uppercase;
+}
+
+/* 铺满模式：卡片封面位不再是「一大块空白 + 一个小方块」，
+   整块版面都染成该类型的颜色，扩展名跟着容器宽度放大。 */
+.dfi--fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  container-type: inline-size;
+}
+
+.dfi--fill .dfi__label {
+  font-size: clamp(20px, 13cqw, 40px);
+  letter-spacing: 0.04em;
 }
 
 .dfi--doc {
