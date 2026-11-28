@@ -1,17 +1,9 @@
 /* ------------------------------------------------------------------
-   Motion - the two scroll/route effects the spec allows, plus the
+   Motion - the scroll/route effects the spec allows, plus the
    global prefers-reduced-motion escape hatch (spec 6.6).
+
+   Route switches are instant by choice: no page fade/slide.
    ------------------------------------------------------------------ */
-
-.page-enter-active,
-.page-leave-active {
-  transition: opacity 300ms var(--ease);
-}
-
-.page-enter-from,
-.page-leave-to {
-  opacity: 0;
-}
 
 /* ============ 入场动效（只做一次） ============ */
 

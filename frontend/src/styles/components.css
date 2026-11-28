@@ -123,8 +123,7 @@
   border: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--d-fast) var(--ease), transform var(--d-fast) var(--ease),
-    opacity var(--d-fast) var(--ease);
+  transition: background var(--d-fast) var(--ease), opacity var(--d-fast) var(--ease);
 }
 
 .btn:hover {
@@ -133,13 +132,12 @@
 }
 
 .btn:active {
-  transform: scale(0.97);
+  background: var(--c-accent-hover);
 }
 
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  transform: none;
 }
 
 .btn--ghost {
@@ -169,9 +167,12 @@
 }
 
 .btn--danger:hover {
-  background: var(--c-danger);
-  opacity: 0.88;
+  background: var(--c-danger-hover);
   color: var(--c-on-danger);
+}
+
+.btn--danger:active {
+  background: var(--c-danger-hover);
 }
 
 .btn--sm {
@@ -212,13 +213,10 @@
   background: var(--c-surface);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-card);
-  transition: transform var(--d-base) var(--ease-out),
-    box-shadow var(--d-base) var(--ease-out);
   color: inherit;
 }
 
 .post-card:hover {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-hover);
   color: inherit;
 }
@@ -1344,11 +1342,6 @@
   background: var(--c-bg-alt);
   aspect-ratio: 1 / 1;
   cursor: pointer;
-  transition: transform var(--d-fast) var(--ease);
-}
-
-.media-tile:hover {
-  transform: scale(1.02);
 }
 
 .media-tile img {

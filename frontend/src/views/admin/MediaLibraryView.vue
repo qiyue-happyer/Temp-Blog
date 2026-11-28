@@ -134,7 +134,7 @@ onMounted(() => {
           <div class="row" style="gap: 8px">
             <button class="btn btn--ghost btn--sm" type="button" @click="copy(preview.url)">复制地址</button>
             <button class="btn btn--danger btn--sm" type="button" @click="askDelete(preview!)">删除</button>
-            <button class="btn btn--quiet btn--sm" type="button" @click="preview = null">关闭</button>
+            <button class="btn btn--ghost btn--sm" type="button" @click="preview = null">关闭</button>
           </div>
         </div>
       </div>

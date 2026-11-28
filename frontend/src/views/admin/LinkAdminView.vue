@@ -213,7 +213,7 @@ onMounted(() => {
         </label>
       </form>
       <template #footer>
-        <button class="btn btn--quiet btn--sm" type="button" @click="editOpen = false">取消</button>
+        <button class="btn btn--ghost btn--sm" type="button" @click="editOpen = false">取消</button>
         <button class="btn btn--sm" type="button" :disabled="working" @click="submit">保存</button>
       </template>
     </AppModal>

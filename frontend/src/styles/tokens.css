@@ -30,6 +30,7 @@
   --c-hairline: rgba(0, 0, 0, 0.08);
   --c-overlay: rgba(251, 251, 253, 0.8);
   --c-danger: #d70015;
+  --c-danger-hover: #b00012;
   --c-success: #1d7a3e;
   --c-warning: #b25e00;
   /* 实色底上的前景色（按钮、徽标、toast、选中标签） */
@@ -45,7 +46,6 @@
   --c-mark-bg: rgba(255, 214, 10, 0.35);
   --link-underline: rgba(0, 102, 204, 0.3);
   /* 蒙层与图片上的文字 */
-  --c-scrim: rgba(0, 0, 0, 0.32);
   --c-scrim-strong: rgba(0, 0, 0, 0.86);
   --c-on-media: #ffffff;
   --c-on-media-dim: rgba(255, 255, 255, 0.75);
@@ -158,6 +158,7 @@
     --c-hairline: rgba(255, 255, 255, 0.12);
     --c-overlay: rgba(29, 29, 31, 0.8);
     --c-danger: #ff453a;
+    --c-danger-hover: #ff6b5e;
     --c-success: #30d158;
     --c-warning: #ffd60a;
     --c-accent-tint: rgba(41, 151, 255, 0.24);
@@ -244,6 +245,7 @@ html[data-theme="dark"] {
   --c-hairline: rgba(255, 255, 255, 0.12);
   --c-overlay: rgba(29, 29, 31, 0.8);
   --c-danger: #ff453a;
+  --c-danger-hover: #ff6b5e;
   --c-success: #30d158;
   --c-warning: #ffd60a;
   --c-accent-tint: rgba(41, 151, 255, 0.24);
