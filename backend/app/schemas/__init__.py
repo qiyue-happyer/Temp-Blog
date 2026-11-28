@@ -215,6 +215,40 @@ class MediaOut(ORMModel):
     uploaded_at: datetime
 
 
+# --- netdisk ---------------------------------------------------------------
+
+
+class DriveFileOut(ORMModel):
+    id: int
+    filename: str
+    url: str
+    mime_type: str
+    ext: str
+    size_bytes: int
+    sha256: str
+    is_public: bool
+    is_image: bool
+    download_count: int
+    remark: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class DriveUpdate(BaseModel):
+    """Only the display name and the note are editable - the bytes never change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    filename: str | None = Field(default=None, min_length=1, max_length=200)
+    remark: str | None = Field(default=None, max_length=255)
+
+
+class DriveShareUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_public: bool
+
+
 # --- site ------------------------------------------------------------------
 
 

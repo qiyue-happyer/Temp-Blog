@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     frontend_dist: Path = Path("../frontend/dist")
     log_dir: Path = Path("../data/logs")
 
+    # --- netdisk (第 10 章) -------------------------------------------------
+    # 文件不进静态目录：下载要过权限检查，开放与否是每个文件自己的开关。
+    drive_root: Path = Path("../data/drive")
+    drive_url: str = "/api/v1/drive"
+    drive_max_upload_mb: int = 512
+
     # --- uploads -----------------------------------------------------------
     max_upload_mb: int = 10
 
@@ -67,7 +73,7 @@ class Settings(BaseSettings):
     login_rate_limit: str = "10/minute"
     comment_rate_limit: str = "5/minute"
 
-    @field_validator("media_root", "frontend_dist", "log_dir", mode="after")
+    @field_validator("media_root", "frontend_dist", "log_dir", "drive_root", mode="after")
     @classmethod
     def _absolutize(cls, value: Path) -> Path:
         path = Path(value)
@@ -86,6 +92,10 @@ class Settings(BaseSettings):
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def drive_max_upload_bytes(self) -> int:
+        return self.drive_max_upload_mb * 1024 * 1024
 
     @property
     def anonymous_read_allowed(self) -> bool:

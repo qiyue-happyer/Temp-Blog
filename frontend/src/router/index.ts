@@ -109,6 +109,12 @@ const adminRoutes: RouteRecordRaw[] = [
         meta: { title: '媒体库', requiresAuth: true },
       },
       {
+        path: 'drive',
+        name: 'admin-drive',
+        component: () => import('@/views/admin/DriveView.vue'),
+        meta: { title: '网盘', requiresAuth: true },
+      },
+      {
         path: 'tags',
         name: 'admin-tags',
         component: () => import('@/views/admin/TagAdminView.vue'),

@@ -226,3 +226,27 @@ export interface Health {
   time: string
   database: string
 }
+
+export interface DriveFile {
+  id: number
+  filename: string
+  url: string
+  mime_type: string
+  ext: string
+  size_bytes: number
+  sha256: string
+  is_public: boolean
+  is_image: boolean
+  download_count: number
+  remark: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface DriveStats {
+  total_bytes: number
+  file_count: number
+  public_bytes: number
+  public_count: number
+  max_upload_mb: number
+}

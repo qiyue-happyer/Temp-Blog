@@ -9,6 +9,8 @@ import type {
   CommentAdmin,
   CommentPayload,
   CommentStatus,
+  DriveFile,
+  DriveStats,
   FriendLink,
   FriendLinkPayload,
   Media,
@@ -158,4 +160,51 @@ export const siteApi = {
 export const feedApi = {
   archives: () => http.get<ArchiveYear[]>('/archives').then((r) => r.data),
   health: () => http.get<{ status: string }>('/health').then((r) => r.data),
+}
+
+export interface DriveQuery {
+  page?: number
+  size?: number
+  q?: string
+  visibility?: 'public' | 'private'
+}
+
+/**
+ * Netdisk.  ``upload`` reports real progress because files can be hundreds of
+ * megabytes - a spinner with no feedback would look frozen.
+ */
+export const driveApi = {
+  upload: (
+    file: File,
+    options: { isPublic?: boolean; onProgress?: (percent: number) => void; signal?: AbortSignal } = {},
+  ) => {
+    const form = new FormData()
+    form.append('file', file)
+    return http
+      .post<DriveFile>('/admin/drive', form, {
+        params: { is_public: options.isPublic ?? false },
+        headers: { 'Content-Type': 'multipart/form-data' },
+        // 512MB on a slow link takes minutes; the global 20s timeout would abort it.
+        timeout: 0,
+        signal: options.signal,
+        onUploadProgress: (event) => {
+          if (options.onProgress && event.total) {
+            options.onProgress(Math.round((event.loaded / event.total) * 100))
+          }
+        },
+      })
+      .then((r) => r.data)
+  },
+  adminList: (params: DriveQuery = {}) =>
+    http.get<Page<DriveFile>>('/admin/drive', { params }).then((r) => r.data),
+  stats: () => http.get<DriveStats>('/admin/drive/stats').then((r) => r.data),
+  update: (id: number, payload: { filename?: string; remark?: string | null }) =>
+    http.patch<DriveFile>(`/admin/drive/${id}`, payload).then((r) => r.data),
+  setShared: (id: number, isPublic: boolean) =>
+    http
+      .put<DriveFile>(`/admin/drive/${id}/share`, { is_public: isPublic })
+      .then((r) => r.data),
+  remove: (id: number) => http.delete<void>(`/admin/drive/${id}`).then((r) => r.data),
+  publicList: (params: { page?: number; size?: number; q?: string } = {}) =>
+    http.get<Page<DriveFile>>('/drive', { params }).then((r) => r.data),
 }

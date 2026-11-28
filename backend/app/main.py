@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api.v1 import auth, comments, feed, health, media, posts, search, site, tags
+from app.api.v1 import auth, comments, drive, feed, health, media, posts, search, site, tags
 from app.core.config import settings
 from app.core.logging import request_id_var, setup_logging
 from app.core.ratelimit import install_rate_limit
@@ -30,6 +30,7 @@ logger = logging.getLogger("app")
 async def lifespan(app: FastAPI):
     setup_logging(settings.log_level, settings.log_dir)
     settings.media_root.mkdir(parents=True, exist_ok=True)
+    settings.drive_root.mkdir(parents=True, exist_ok=True)
     logger.info(
         "startup env=%s public=%s anon_read=%s",
         settings.app_env,
@@ -93,8 +94,10 @@ def create_app() -> FastAPI:
     install_rate_limit(app)
 
     api_prefix = "/api/v1"
-    for module in (auth, posts, tags, comments, media, site, search, health, feed):
+    for module in (auth, posts, tags, comments, media, site, search, health, feed, drive):
         app.include_router(module.router, prefix=api_prefix)
+    # 网盘管理端点挂在 /api/v1/admin/drive，下载端点在上面的 router 里（公开可达）。
+    app.include_router(drive.admin_router, prefix=api_prefix)
     # RSS / Atom / sitemap / robots live at the site root, not under /api/v1.
     app.include_router(feed.public_router)
 

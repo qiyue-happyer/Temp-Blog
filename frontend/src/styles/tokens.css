@@ -112,6 +112,8 @@
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.06);
   --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.1);
   --shadow-nav: 0 1px 0 var(--c-hairline);
+  /* 开关滑块的小投影：让白色圆点在浅色底上立得住 */
+  --shadow-knob: 0 2px 6px rgba(0, 0, 0, 0.16);
 
   /* ---------- 排版阶梯 ---------- */
   --fs-display-1: 80px;
@@ -167,6 +169,7 @@
     --link-underline: rgba(41, 151, 255, 0.35);
     --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
     --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.55);
+    --shadow-knob: 0 2px 6px rgba(0, 0, 0, 0.6);
     /* 深色下的占位符：压暗、去饱和，避免在纯黑背景上跳出来 */
     --cov-1-a: #21344d;
     --cov-1-b: #2c2a3f;
@@ -209,6 +212,7 @@ html[data-theme="light"] {
   --link-underline: rgba(0, 102, 204, 0.3);
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.06);
   --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.1);
+  --shadow-knob: 0 2px 6px rgba(0, 0, 0, 0.16);
   --cov-1-a: #c9dbf4;
   --cov-1-b: #e4e1f3;
   --cov-2-a: #f2ddcb;
@@ -251,6 +255,7 @@ html[data-theme="dark"] {
   --link-underline: rgba(41, 151, 255, 0.35);
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
   --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.55);
+  --shadow-knob: 0 2px 6px rgba(0, 0, 0, 0.6);
   --cov-1-a: #21344d;
   --cov-1-b: #2c2a3f;
   --cov-2-a: #3d3026;

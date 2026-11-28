@@ -154,7 +154,7 @@ npm run smoke                                    # 43 端点（+1 后台按 ID �
 - 账号：`purin`@`localhost`，仅授权 `purin_blog.*`
 - `lower_case_table_names=1`（Windows 默认），因此**所有表名一律小写**，迁移到 Linux 生产（该值为 0）也不会出问题
 
-九张表：`users` `posts` `tags` `post_tags` `media` `comments` `page_views` `friend_links` `site_settings`。
+十张表：`users` `posts` `tags` `post_tags` `media` `comments` `page_views` `friend_links` `site_settings` `drive_files`（网盘，见「十、网盘模块」）。
 
 `posts` 上有全文索引：
 
@@ -320,10 +320,23 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 字重 | 阅读端 7 页 + 后台 8 页逐页探针，全部只用 400 / 700 两档 |
 | Lighthouse | 首页 100/100/100/100、文章页 98/100/100/100，CLS 0，首屏 LCP ≤ 2.5s（唯一未满分为 Chrome 内部 `bf-cache`） |
 | 浏览器 e2e | 登录 → 新建文章 → 实时预览 → Ctrl+S → 路由跳转 → 刷新持久化 → 清理，9 项全过 |
+| 网盘模块 | 后端冒烟 34 passed（上传/可见性/匿名门禁/下载计数/中文名）；后台页浅色/深色/390px 截图目检通过；私有模式匿名 `/api/v1/drive` 401 |
 
 ---
 
-## 十一、说明
+## 十一、网盘模块
+
+后台新增「网盘」（`/admin/drive`）：只有登录的管理员能上传与管理；每个文件可单独设置「是否对外开放」，开放的文件路人可下载。
+
+- **上传**：单文件 ≤ `DRIVE_MAX_UPLOAD_MB`（默认 512MB），后端按 8MB 分块流式写盘并同步计算 sha256，不整文件读入内存。
+- **可见性**：表格里的 AppSwitch 直接切换公开/私有（乐观更新，失败回滚）；公开文件出现在 `GET /api/v1/drive` 公开列表并计入统计。
+- **下载**：`GET /api/v1/drive/{id}/{filename}`，`Content-Disposition` 按 RFC 6266 双段编码，中文文件名可正常另存；`?download=true` 时计数 +1。
+- **安全**：站点级门禁永远优先于文件级开关 —— 下载端权限判断为 `user is None → 要求 is_public 且 anonymous_read_allowed`，因此**私有站点里路人无法通过枚举 id 拿到任何文件**；文件存放在 `data/drive/`（不进静态目录），下载必须过 FastAPI 权限检查。
+- **存储配置**：`DRIVE_ROOT`（默认 `../data/drive`）、`DRIVE_URL`（默认 `/api/v1/drive`）、`DRIVE_MAX_UPLOAD_MB`（默认 512），见 `.env.example`。
+
+---
+
+## 十二、说明
 
 - 本项目按计划书实现到 **M7（本机完整运行）**；第 8 章的 U 盘便携运行（M8）不在本次范围（需要真实 U 盘与换机实测）。
 - 示例文章、示例封面、示例友链仅用于演示，后台可随时删除或替换。
