@@ -2,14 +2,46 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote, urlsplit, urlunsplit
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/ directory (this file lives at backend/app/core/config.py)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+# The fallback for a dev checkout that never wrote a .env.
+LOCAL_DATABASE_URL = "mysql+asyncmy://purin:CHANGE_ME@127.0.0.1:3306/purin_blog?charset=utf8mb4"
+
+# Hosting panels hand out MySQL URLs written for the `mysql` CLI, not for
+# SQLAlchemy + asyncmy.  These are the knobs that need translating:
+#   mysql://            -> mysql+asyncmy://   (the async driver we use)
+#   ?ssl-mode=REQUIRED  -> ?ssl_check_hostname=false  (asyncmy has no ssl-mode)
+#   ?ssl=true           -> ?ssl_check_hostname=false  (asyncmy wants a dict/bool)
+# Anything left untouched is passed straight through.
+_SSL_MODE_PARAMS = {"ssl-mode", "ssl_mode", "sslmode"}
+_SSL_TRUE_PARAMS = {"ssl", "tls", "use_ssl"}
+_SSL_TRUE_VALUES = {"1", "true", "yes", "required", "verify_ca", "verify_identity"}
+
+
+def _parse_query(query: str) -> list[tuple[str, str]]:
+    """Split a raw query string without decoding it.
+
+    ``parse_qsl`` would percent-decode the values, and re-encoding them would
+    corrupt anything the panel already escaped.  Keeping the pairs verbatim
+    means an untouched parameter comes back out exactly as it went in.
+    """
+    pairs: list[tuple[str, str]] = []
+    for chunk in query.split("&"):
+        if not chunk:
+            continue
+        key, _, value = chunk.partition("=")
+        if key:
+            pairs.append((key, value))
+    return pairs
 
 
 class Settings(BaseSettings):
@@ -33,9 +65,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # --- database ----------------------------------------------------------
-    database_url: str = (
-        "mysql+asyncmy://purin:CHANGE_ME@127.0.0.1:3306/purin_blog?charset=utf8mb4"
-    )
+    database_url: str = LOCAL_DATABASE_URL
     db_echo: bool = False
 
     # --- security ----------------------------------------------------------
@@ -72,6 +102,78 @@ class Settings(BaseSettings):
     # --- rate limits -------------------------------------------------------
     login_rate_limit: str = "10/minute"
     comment_rate_limit: str = "5/minute"
+
+    @model_validator(mode="after")
+    def _resolve_database_url(self) -> Settings:
+        """Fall back to the ``MYSQL_*`` variables hosting panels inject.
+
+        Altare's "Connect to an app" writes ``MYSQL_URL`` (plus the individual
+        ``MYSQL_HOST`` / ``MYSQL_PORT`` / ``MYSQL_USER`` / ``MYSQL_PASSWORD`` /
+        ``MYSQL_DATABASE``) into the service.  When ``DATABASE_URL`` itself was
+        not set we assemble it from those instead of failing with a localhost
+        connection error.
+        """
+        if self.database_url != LOCAL_DATABASE_URL:
+            return self
+        url = os.environ.get("MYSQL_URL", "").strip()
+        if not url:
+            host = os.environ.get("MYSQL_HOST", "").strip()
+            if not host:
+                return self
+            user = os.environ.get("MYSQL_USER", "").strip()
+            password = os.environ.get("MYSQL_PASSWORD", "")
+            port = os.environ.get("MYSQL_PORT", "3306").strip() or "3306"
+            database = os.environ.get("MYSQL_DATABASE", "").strip()
+            # quote(safe="") keeps '@' and ':' inside the password from being
+            # read as URL delimiters.
+            credentials = f"{quote(user, safe='')}:{quote(password, safe='')}@" if user else ""
+            url = f"mysql://{credentials}{host}:{port}/{database}?ssl-mode=REQUIRED"
+        normalized = self._normalize_database_url(url)
+        if isinstance(normalized, str) and normalized:
+            self.database_url = normalized
+        return self
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, value: object) -> object:
+        """Accept whatever the hosting panel prints and make asyncmy happy.
+
+        Panels hand out ``mysql://user:pass@host:port/db?ssl-mode=REQUIRED``
+        (the shape the ``mysql`` CLI wants).  ``asyncmy`` needs the
+        ``mysql+asyncmy`` dialect and rejects ``ssl-mode`` outright, so the
+        URL is rewritten here instead of asking every operator to hand-edit
+        it.  A plain local URL without any of these knobs passes through
+        untouched.
+        """
+        if not isinstance(value, str):
+            return value
+        raw = value.strip()
+        if not raw:
+            return raw
+        parts = urlsplit(raw)
+        scheme = parts.scheme
+        if not scheme.startswith("mysql"):
+            return raw
+        _, _, driver = scheme.partition("+")
+        if driver != "asyncmy":
+            scheme = "mysql+asyncmy"
+        original = _parse_query(parts.query)
+        query = [
+            (key, val)
+            for key, val in original
+            if key.lower() not in _SSL_MODE_PARAMS and key.lower() not in _SSL_TRUE_PARAMS
+        ]
+        tls_requested = any(
+            key.lower() in _SSL_MODE_PARAMS
+            or (key.lower() in _SSL_TRUE_PARAMS and val.lower() in _SSL_TRUE_VALUES)
+            for key, val in original
+        )
+        has_ssl_hint = any(key.lower().startswith("ssl_") for key, _ in query)
+        if tls_requested and not has_ssl_hint:
+            # asyncmy turns this into ssl={"check_hostname": False}: still TLS,
+            # without demanding a CA bundle the panel does not provide.
+            query.append(("ssl_check_hostname", "false"))
+        return urlunsplit((scheme, parts.netloc, parts.path, "&".join(f"{k}={v}" for k, v in query), parts.fragment))
 
     @field_validator("media_root", "frontend_dist", "log_dir", "drive_root", mode="after")
     @classmethod

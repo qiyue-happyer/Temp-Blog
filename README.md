@@ -97,7 +97,7 @@ copy .env.example .env
 
 | 键 | 含义 |
 | --- | --- |
-| `DATABASE_URL` | `mysql+asyncmy://用户:口令@127.0.0.1:3306/purin_blog?charset=utf8mb4`（口令里的 `!` `@` 等需 URL 编码，如 `!`→`%21`） |
+| `DATABASE_URL` | `mysql+asyncmy://用户:口令@127.0.0.1:3306/purin_blog?charset=utf8mb4`（口令里的 `!` `@` 等需 URL 编码，如 `!`→`%21`）。托管面板给的 `mysql://…?ssl-mode=REQUIRED` 可原样粘贴，程序会自动改写驱动与 SSL 参数，见「十三、部署到托管平台」 |
 | `SECRET_KEY` | 64 位十六进制；`python -c "import secrets;print(secrets.token_hex(32))"` |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | 首次执行 `seed.py` 时创建的管理员 |
 | `SITE_PUBLIC` / `ALLOW_ANONYMOUS_READ` / `ALLOW_ANONYMOUS_WRITE` | 三道门禁开关，见「五」 |
@@ -374,6 +374,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 | 首页公开资源 | 数据来自 `GET /api/v1/drive`（`ReadAccess` 门禁），首页取 8 条。私有模式下路人请求 401 时静默降级为空列表，不弹错条打断阅读。`npm run probe:home` 17 项覆盖：问候语存在且只有一行、hero 高度 360px（40vh，不再占满一屏）、两个区块顺序与网格数、每张卡「图片在上、标题在其下」、媒体位保持 16:9、桌面 4 列 255px、手机单列 342px 且无横向溢出、空态文案与「去网盘开放几个 →」仅站长可见 |
 | 文章页版心 | 两栏 `grid-template-columns: 208px minmax(0, 1fr)`、`gap: 48px`、`width: 100%`。1440px 下目录 208px（x=174）、正文 836px（x=430）、标题与封面同为 1092px 并左对齐到 x=174；1100px 以下目录收起、正文回到 700px 窄栏；390px 正文 342px。**`width: 100%` 不能省**：父级 `.post-view` 是纵向 flex，`margin: 0 auto` 的优先级高于 stretch，只写 `max-width` 会让 grid 按 max-content 收缩成 611px、正文只剩 326px（改前就是这个状态）。`npm run probe:post` 覆盖以上全部几何 |
 | 输入框可见性 | 表单控件统一白底 + `1px` 深描边（`--c-field` / `--c-field-border`，浅色 55% 黑、深色 55% 白，悬停 75%）。旧方案用 `--c-hairline`(8% 黑) 时描边与白色面板对比度仅 1.0x，肉眼分不出输入框边界；现实测浅色描边/面板 **4.742**、深色 **5.913**（WCAG 1.4.11 门槛 3.0），文字/底色 16.83 / 15.457（AA 门槛 4.5）。`npm run probe:fields` 覆盖登录页、搜索页、写文章、设置四页 × 明暗两主题 |
+| 托管平台 DATABASE_URL | 面板给的 `mysql://…?ssl-mode=REQUIRED` 可原样粘贴，`config.py` 自动改写为 `mysql+asyncmy://…?ssl_check_hostname=false`。7 组输入实测（面板原样 / 已正确 / 本地 / `ssl=true` / `ssl_ca` / postgres / 带空格）解析出的连接参数 `unsupported kwargs` 全为空、口令原样还原；`MYSQL_URL` 与 `MYSQL_*` 两种注入方式也能自动拼出连接串 |
 
 ---
 
@@ -395,3 +396,68 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 - 示例文章、示例封面、示例友链仅用于演示，后台可随时删除或替换。
 - 文章没有设置封面时，列表与详情页会自动用一张渐变占位图（`frontend/src/components/CoverPlaceholder.vue`）：纯 CSS、无额外请求、不产生 CLS，配色由 slug 稳定派生，同一篇永远是同一张；深色模式单独一套更暗的色值。
 - 站点名称、副标题、页脚、ICP、社交链接等全部在后台「设置」里改，**代码中没有任何域名或站点名硬编码**。
+
+---
+
+## 十三、部署到托管平台（Altare / 任意 PaaS）
+
+本项目的本地工作流是 Windows 专用的（`scripts/*.ps1`、`.venv/Scripts`、`.npmrc` 把缓存钉在 `D:`）。托管平台跑的是 Linux，所以**不要**指望 `npm start` 那个脚本，而是显式给出三条命令。
+
+### 1. 三条命令
+
+以 Altare App Hosting 为例（任何支持自定义 install/build/start 的平台同理）：
+
+| 阶段 | 命令 |
+| --- | --- |
+| 安装 | `pip install -r backend/requirements.txt` |
+| 构建 | `cd frontend && npm install --cache /tmp/npm-cache && npm run build` |
+| 启动 | `cd backend && alembic upgrade head && python -m scripts.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+
+- `requirements.txt` 是给 pip 类平台的固定版本清单；`backend/pyproject.toml` 仍是本地 uv 工作流的真源。
+- **Python 版本必须显式选 3.12**：`asyncmy` 只有 cp312 的预编译 wheel，且 `pyproject.toml` 锁的是 `>=3.12,<3.13`。平台默认的 3.13 会去编译 C 扩展而失败。
+- 启动命令里的三步都不能省：`alembic upgrade head` 建表、`seed` 写初始管理员与站点配置（都幂等）、最后才是 uvicorn。空库直接起服务会全 500。
+- 前端必须先 `npm run build`：`backend/app/main.py` 只在 `frontend/dist/index.html` 存在时才挂载静态资源并做 SPA 兜底。
+- 构建命令里的 `--cache /tmp/npm-cache` 是刻意的：仓库根 `.npmrc` 把 npm 缓存钉在 `D:\Code\.cache\npm`，那个路径在 Linux 构建机上不存在。
+
+### 2. 健康检查
+
+填 **`/api/v1/health`**，不是 `/health`。`/health` 会命中 SPA 兜底返回 `index.html`（HTTP 200，但内容是前端页面），拿它当探针等于永远健康。真实探针返回 `{"status":"ok","database":"ok"}`。
+
+### 3. DATABASE_URL：面板给什么就粘什么
+
+托管面板通常给出这种**给 `mysql` 命令行用**的连接串：
+
+```
+mysql://user:pass@host:port/db?ssl-mode=REQUIRED
+```
+
+直接粘进 `DATABASE_URL` 即可，`backend/app/core/config.py` 的两个校验器会自动处理：
+
+| 面板原样 | 程序改写为 | 原因 |
+| --- | --- | --- |
+| `mysql://` | `mysql+asyncmy://` | 本项目用的是 asyncmy 异步驱动 |
+| `?ssl-mode=REQUIRED` | `?ssl_check_hostname=false` | `asyncmy.connect()` 没有 `ssl-mode` 参数，直接传会 `TypeError`；改写后仍走 TLS，只是不校验主机名 |
+| `?ssl=true` | `?ssl_check_hostname=false` | SQLAlchemy 会把它解析成字符串 `'true'`，asyncmy 只接受 `True` / dict / `SSLContext` |
+| `?ssl_ca=/path/ca.pem` | 原样保留 | 已有合法 SSL 参数时不再追加 |
+| 非 `mysql://` | 原样返回 | 不动其他数据库的 URL |
+
+如果面板是用「连接数据库到应用」的方式注入的 `MYSQL_URL` / `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE`，而没有设 `DATABASE_URL`，程序会用这些变量自动拼出连接串（密码里的 `@` `:` 等会被正确转义）。
+
+> 口令里出现 `@` `: / ? # % &` 空格时仍需 URL 编码（`@`→`%40`、`:`→`%3A`、`/`→`%2F`、`#`→`%23`、`%`→`%25`、`?`→`%3F`、`&`→`%26`、空格→`%20`）。PowerShell 用 `[uri]::EscapeDataString('口令')`，Python 用 `from urllib.parse import quote; quote('口令', safe='')`。
+
+### 4. 必须设置的环境变量
+
+| 键 | 说明 |
+| --- | --- |
+| `DATABASE_URL` | 见上（或让 `MYSQL_*` 自动拼） |
+| `SECRET_KEY` | 64 位十六进制，**每个部署环境都要单独生成** |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | 首次 `seed` 创建的管理员，口令 ≥ 10 位 |
+| `SITE_URL` | 对外地址，robots / sitemap / RSS / canonical 都基于它 |
+| `APP_ENV=production` | 会关掉 `/docs`、`/redoc`、`/openapi.json` |
+| `SITE_PUBLIC` / `ALLOW_ANONYMOUS_READ` / `ALLOW_ANONYMOUS_WRITE` | 门禁三开关，见「五」 |
+| `COOKIE_SECURE=true` | 走 HTTPS 时必开 |
+
+### 5. 两个必须知道的限制
+
+- **磁盘是临时的**：App Hosting 类平台每次 redeploy 都会替换文件系统，`data/media`（上传的图片）和 `data/drive`（网盘文件）会丢。要长期保存得接对象存储。
+- **托管数据库可能只在平台内网可达**：某些平台给出的 `*.db.<平台域名>` 主机名在公共 DNS 里查不到（NXDOMAIN），只能从同平台的 app 内部访问。在本机拿那条 URL 连不上是正常现象，不代表配置错。
