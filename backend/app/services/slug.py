@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 import unicodedata
 
@@ -28,11 +27,7 @@ def slugify(text: str, fallback: str = "post") -> str:
     return candidate or fallback
 
 
-def short_hash(text: str, length: int = 6) -> str:
-    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:length]
-
-
-def unique_slug(base: str, exists: "callable[[str], bool]") -> str:
+def unique_slug(base: str, exists: callable[[str], bool]) -> str:
     """``exists`` is a sync predicate; the caller pre-loads existing slugs."""
     candidate = base
     n = 2

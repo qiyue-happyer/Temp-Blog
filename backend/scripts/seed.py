@@ -16,14 +16,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import select
 
-from app.core.config import settings  # noqa: E402
-from app.core.security import hash_password  # noqa: E402
-from app.db.session import SessionLocal  # noqa: E402
-from app.models import Post, User  # noqa: E402
-from app.services import post_service as svc  # noqa: E402
-from app.services.site_config import SiteConfigService  # noqa: E402
+from app.core.config import settings
+from app.core.security import hash_password
+from app.db.session import SessionLocal
+from app.models import Post, User
+from app.services import post_service as svc
+from app.services.site_config import SiteConfigService
 
 DEMO = [
     {
@@ -145,7 +145,7 @@ async def _seed_settings() -> None:
     async with SessionLocal() as db:
         service = SiteConfigService(db)
         existing = await service.get_all()
-        rows = await service._rows()  # noqa: SLF001 - internal read is intentional here
+        rows = await service._rows()
         if rows:
             print(f"[seed] 站点配置已有 {len(rows)} 项，跳过")
             return

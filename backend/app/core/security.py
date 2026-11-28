@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from typing import Any
 
 import jwt
@@ -33,7 +33,7 @@ def verify_password(raw: str, hashed: str) -> tuple[bool, bool]:
 
 
 def _encode(payload: dict[str, Any], expires: timedelta) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     body = {
         **payload,
         "iat": int(now.timestamp()),
@@ -56,7 +56,7 @@ def create_refresh_token(user_id: int) -> tuple[str, str, datetime]:
     jti = uuid.uuid4().hex
     ttl = timedelta(days=settings.refresh_token_days)
     token = _encode({"sub": str(user_id), "type": "refresh", "jti": jti}, ttl)
-    return token, jti, datetime.now(timezone.utc) + ttl
+    return token, jti, datetime.now(UTC) + ttl
 
 
 def decode_token(token: str, expected_type: str) -> dict[str, Any] | None:

@@ -11,7 +11,7 @@ and a lost map only means "log in again", never "old token still works".
 from __future__ import annotations
 
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 _lock = threading.Lock()
 _current: dict[int, str] = {}
@@ -19,7 +19,7 @@ _revoked: dict[str, datetime] = {}
 
 
 def _purge_expired() -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for jti, expiry in list(_revoked.items()):
         if expiry <= now:
             _revoked.pop(jti, None)
@@ -29,7 +29,7 @@ def register(user_id: int, jti: str) -> None:
     with _lock:
         old = _current.get(user_id)
         if old:
-            _revoked[old] = datetime.now(timezone.utc)
+            _revoked[old] = datetime.now(UTC)
         _current[user_id] = jti
         _purge_expired()
 
@@ -44,7 +44,7 @@ def revoke(user_id: int, jti: str | None = None) -> None:
     with _lock:
         target = jti or _current.get(user_id)
         if target:
-            _revoked[target] = datetime.now(timezone.utc)
+            _revoked[target] = datetime.now(UTC)
         _current.pop(user_id, None)
 
 

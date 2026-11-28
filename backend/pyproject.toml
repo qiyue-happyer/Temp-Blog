@@ -29,6 +29,24 @@ package = false
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 
+[tool.ruff]
+line-length = 120
+# Chinese prose in strings/comments uses fullwidth punctuation by design.
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP", "RUF", "S"]
+ignore = [
+  "E501",    # long lines are fine at 120 cols
+  "RUF001",  # ambiguous unicode in strings (Chinese fullwidth punctuation)
+  "RUF002",  # ambiguous unicode in docstrings
+  "RUF003",  # ambiguous unicode in comments
+  "B008",    # FastAPI uses Query()/File() in argument defaults by design
+  "S105",    # dev-only fallback secret / test fixture passwords
+  "UP046",   # PEP 695 generic syntax on Pydantic BaseModel is not reliably supported
+]
+[tool.ruff.lint.per-file-ignores]
+"alembic/**" = ["E402"]
+"scripts/**" = ["E402", "S105"]
+
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",

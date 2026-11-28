@@ -17,7 +17,7 @@ from app.schemas import (
     SiteConfigOut,
     SiteConfigUpdate,
 )
-from app.services.markdown import render_markdown, toc_to_json
+from app.services.markdown import render_markdown
 from app.services.site_config import SiteConfigService
 
 router = APIRouter(prefix="/site", tags=["site"])
@@ -43,7 +43,7 @@ async def update_config(payload: SiteConfigUpdate, user: CurrentUser, db: DbSess
 async def get_about(db: DbSession, _: ReadAccess) -> AboutOut:
     service = SiteConfigService(db)
     raw = await service.get(ABOUT_KEY, "")
-    html, toc = render_markdown(raw) if raw else ("", [])
+    html, _ = render_markdown(raw) if raw else ("", [])
     return AboutOut(content_md=raw or "", content_html=html, updated_at=None)
 
 

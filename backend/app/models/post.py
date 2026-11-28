@@ -63,10 +63,10 @@ class Post(Base):
         onupdate=func.now(),
     )
 
-    tags: Mapped[list["Tag"]] = relationship(
+    tags: Mapped[list[Tag]] = relationship(
         secondary="post_tags", back_populates="posts", lazy="selectin"
     )
-    comments: Mapped[list["Comment"]] = relationship(
+    comments: Mapped[list[Comment]] = relationship(
         back_populates="post", cascade="all, delete-orphan"
     )
 

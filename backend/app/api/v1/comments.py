@@ -11,7 +11,6 @@ from app.core.deps import (
     CurrentUser,
     DbSession,
     OptionalUser,
-    WriteAccess,
     require_read_access,
     require_write_access,
 )

@@ -50,7 +50,7 @@ class Comment(Base):
         DateTime, nullable=False, server_default=func.now()
     )
 
-    post: Mapped["Post"] = relationship(back_populates="comments")
+    post: Mapped[Post] = relationship(back_populates="comments")
 
     __table_args__ = (
         Index("idx_post_status", "post_id", "status", "created_at"),

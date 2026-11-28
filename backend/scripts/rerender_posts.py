@@ -15,11 +15,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import select
 
-from app.db.session import SessionLocal  # noqa: E402
-from app.models import Post  # noqa: E402
-from app.services import post_service as svc  # noqa: E402
+from app.db.session import SessionLocal
+from app.models import Post
+from app.services import post_service as svc
 
 
 async def main() -> None:

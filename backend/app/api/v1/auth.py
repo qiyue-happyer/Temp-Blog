@@ -122,8 +122,8 @@ async def refresh_token(request: Request, response: Response, db: DbSession) -> 
 
     try:
         user_id = int(payload["sub"])
-    except (KeyError, TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="刷新令牌无效")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="刷新令牌无效") from exc
 
     jti = str(payload.get("jti", ""))
     if not token_store.is_valid(user_id, jti):

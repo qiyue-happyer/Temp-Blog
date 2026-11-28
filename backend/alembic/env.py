@@ -14,9 +14,9 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.core.config import settings  # noqa: E402
-from app.db.base import Base  # noqa: E402
-import app.models  # noqa: F401,E402  (register all tables on the metadata)
+from app.core.config import settings
+from app.db.base import Base
+import app.models  # noqa: F401  (register all tables on the metadata)
 
 config = context.config
 # configparser treats '%' as interpolation syntax; a password may contain it, so escape.

@@ -187,7 +187,7 @@ watch(
 
     <AppSkeleton v-if="loading" :rows="6" />
 
-    <EmptyState v-else-if="!posts.length" title="没有文章" description="换个筛选条件，或者写下第一篇。" >
+    <EmptyState v-else-if="!posts.length" title="没有文章" description="换个筛选条件，或者写下第一篇。">
       <RouterLink to="/admin/posts/new" class="btn btn--sm">写文章</RouterLink>
     </EmptyState>
 

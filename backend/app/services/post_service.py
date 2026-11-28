@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timedelta
-from typing import Any, Sequence
+from typing import Any
+from collections.abc import Sequence
 
-from sqlalchemy import Select, and_, delete, func, or_, select, text, update
+from sqlalchemy import Select, and_, delete, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -226,7 +227,7 @@ async def related_posts(db: AsyncSession, post: Post, limit: int = 3) -> list[Po
 
 
 def hash_ip(ip: str, salt: str) -> str:
-    return hashlib.sha256(f"{salt}|{ip}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{salt}|{ip}".encode()).hexdigest()
 
 
 async def register_view(db: AsyncSession, post: Post, client_ip: str, salt: str) -> bool:

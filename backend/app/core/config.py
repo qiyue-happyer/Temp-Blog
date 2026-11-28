@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/ directory (this file lives at backend/app/core/config.py)
@@ -115,4 +115,4 @@ def get_settings() -> Settings:
 
 settings = get_settings()
 
-__all__ = ["Settings", "get_settings", "settings", "BACKEND_DIR"]
+__all__ = ["BACKEND_DIR", "Settings", "get_settings", "settings"]

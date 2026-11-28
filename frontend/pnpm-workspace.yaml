@@ -1,4 +1,5 @@
 allowBuilds:
   esbuild: true
   vue-demi: true
+storeDir: D:\Code\.cache\pnpm\store
 strictDepBuilds: false

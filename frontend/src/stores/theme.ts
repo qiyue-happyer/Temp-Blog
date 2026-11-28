@@ -46,7 +46,8 @@ export const useThemeStore = defineStore('theme', () => {
   }
 
   function init(): void {
-    let stored: string | null = null
+    // Both branches assign before the value is read; no initializer needed.
+    let stored: string | null
     try {
       stored = localStorage.getItem(STORAGE_KEY)
     } catch {

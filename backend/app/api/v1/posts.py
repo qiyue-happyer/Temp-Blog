@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 
@@ -12,14 +11,12 @@ from app.core.deps import (
     DbSession,
     OptionalUser,
     ReadAccess,
-    require_read_access,
 )
 from app.models.post import Post
 from app.schemas import (
     AdjacentPosts,
     Page,
     PageMeta,
-    PostAdminDetail,
     PostCreate,
     PostDetail,
     PostListItem,
@@ -207,7 +204,6 @@ async def update_post(
     post.sort_weight = payload.sort_weight
     svc.apply_content(post, payload.content_md, payload.summary)
 
-    previous_status = post.status
     post.status = payload.status
     if payload.status == "published":
         post.published_at = payload.published_at or post.published_at or svc.now()

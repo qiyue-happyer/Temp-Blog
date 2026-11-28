@@ -38,7 +38,7 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     expires_in: int
-    user: "UserOut"
+    user: UserOut
 
 
 class UserOut(ORMModel):
@@ -183,7 +183,7 @@ class CommentOut(ORMModel):
     content: str
     status: str
     created_at: datetime
-    replies: list["CommentOut"] = Field(default_factory=list)
+    replies: list[CommentOut] = Field(default_factory=list)
 
 
 class CommentAdminOut(CommentOut):

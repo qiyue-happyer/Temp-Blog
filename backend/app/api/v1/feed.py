@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from xml.sax.saxutils import escape
+from datetime import datetime, UTC
+# escape() is used to *emit* XML (escaping untrusted text into output),
+# never to parse untrusted XML — Bandit cannot tell the two apart.
+from xml.sax.saxutils import escape  # nosec B406
 
 from fastapi import APIRouter, Request
 from fastapi.responses import PlainTextResponse, Response
@@ -35,7 +37,7 @@ def _rfc822(dt: datetime | None) -> str:
 def _iso(dt: datetime | None) -> str:
     value = dt or datetime.now()
     if value.tzinfo is not None:
-        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+        value = value.astimezone(UTC).replace(tzinfo=None)
     return value.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
