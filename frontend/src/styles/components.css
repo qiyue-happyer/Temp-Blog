@@ -118,8 +118,8 @@
   border-radius: var(--r-pill);
   font-size: 17px;
   font-weight: 400;
-  background: var(--c-accent);
-  color: var(--c-on-accent);
+  background: var(--c-btn);
+  color: var(--c-on-btn);
   border: none;
   cursor: pointer;
   white-space: nowrap;
@@ -127,12 +127,12 @@
 }
 
 .btn:hover {
-  background: var(--c-accent-hover);
-  color: var(--c-on-accent);
+  background: var(--c-btn-hover);
+  color: var(--c-on-btn);
 }
 
 .btn:active {
-  background: var(--c-accent-hover);
+  background: var(--c-btn-hover);
 }
 
 .btn:disabled {
