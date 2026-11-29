@@ -95,7 +95,8 @@ const fieldId = props.id ?? useId(undefined, 'switch')
 }
 
 .switch__root[data-state='checked'] .switch__track {
-  background: var(--c-success);
+  /* 开启态用黑底（跟随 --c-btn：浅色下黑色，深色下自动反白，避免融进黑背景）。 */
+  background: var(--c-btn);
 }
 
 .switch__root[data-state='checked'] .switch__knob {
