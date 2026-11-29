@@ -1,5 +1,7 @@
 allowBuilds:
   esbuild: true
   vue-demi: true
-storeDir: D:\Code\.cache\pnpm\store
+# 不在仓库里写死 storeDir：Windows 路径（D:\Code\.cache\pnpm\store）在 Linux 上
+# 会被当成目录名创建，破坏 pnpm 缓存。需要指定位置时用用户级 .npmrc：
+#   store-dir=D:\Code\.cache\pnpm\store
 strictDepBuilds: false

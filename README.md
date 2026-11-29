@@ -82,8 +82,8 @@ cd ..\frontend
 corepack pnpm install         # 或 pnpm install（需要 pnpm 10+）
 ```
 
-> 缓存目录已重定向到 `D:\Code\.cache`，不会写到 C 盘：
-> `$env:UV_CACHE_DIR='D:\Code\.cache\uv'`、`--store-dir D:\Code\.cache\pnpm-store`。
+> 缓存目录已重定向到 `D:\Code\.cache`，不会写到 C 盘（设置写在**用户级** `.npmrc` / 环境变量里，不进仓库，避免 Linux 部署机生成非法目录）：
+> `$env:UV_CACHE_DIR='D:\Code\.cache\uv'`、`.npmrc` 中 `cache=D:\Code\.cache\npm` 与 `store-dir=D:\Code\.cache\pnpm\store`。
 
 ### 2. 配置
 

@@ -7,10 +7,11 @@
 #      or npm at all, and there is no guarantee of root/apt or network egress
 #      to install one. The repository therefore carries a pre-built dist/
 #      (committed on purpose, see .gitignore) and we fall back to it here.
-#   2. The repository `.npmrc` pins the npm cache to `D:\Code\.cache\npm`, a
-#      Windows path. On Linux npm happily treats that as a relative directory
+#   2. The repository `.npmrc` used to pin the npm cache to `D:\Code\.cache\npm`,
+#      a Windows path. On Linux npm happily treats that as a relative directory
 #      name and litters the build with a folder literally called `D:\Code\...`.
-#      Overriding the cache keeps the build clean.
+#      The path now lives in the user's own .npmrc instead, and we still pin the
+#      cache here to keep the build clean.
 #   3. A failed type check would abort the build and leave no `dist/`, so the
 #      API would come up with no pages at all. We build with Vite directly when
 #      `vue-tsc` complains, and print both outcomes.
