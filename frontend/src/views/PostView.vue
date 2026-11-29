@@ -207,6 +207,15 @@ watch(slug, (value) => {
   flex-direction: column;
   gap: var(--s-4);
 }
+/* 两列布局下把正文固定在第二列：无目录时 TocSidebar 不渲染，
+   若不显式指定，.post-main 会被网格自动塞进第一列那条 208px 窄栏，
+   正文向左挤成窄条。窄屏是单列布局（components.css 已在 ≤1100px 切换），
+   此时不设 grid-column，避免产生多余的隐式列。 */
+@media (min-width: 1101px) {
+  .post-main {
+    grid-column: 2;
+  }
+}
 .comment-section {
   display: flex;
   flex-direction: column;
