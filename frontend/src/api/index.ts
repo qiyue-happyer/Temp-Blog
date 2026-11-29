@@ -19,6 +19,7 @@ import type {
   PostListItem,
   PostPayload,
   PostStatus,
+  ScheduledTasks,
   SearchResponse,
   SiteConfig,
   Tag,
@@ -160,6 +161,12 @@ export const siteApi = {
 export const feedApi = {
   archives: () => http.get<ArchiveYear[]>('/archives').then((r) => r.data),
   health: () => http.get<{ status: string }>('/health').then((r) => r.data),
+}
+
+export const tasksApi = {
+  list: () => http.get<ScheduledTasks>('/admin/tasks').then((r) => r.data),
+  toggle: (task: 'backup' | 'disk-check', enabled: boolean) =>
+    http.put<ScheduledTasks>(`/admin/tasks/${task}`, null, { params: { enabled } }).then((r) => r.data),
 }
 
 export interface DriveQuery {

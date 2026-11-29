@@ -11,7 +11,9 @@
 param(
     [string]$Time = '03:00',
     [switch]$Remove,
-    [switch]$SkipDiskCheck
+    [switch]$SkipDiskCheck,
+    [switch]$SkipBackup,
+    [switch]$Quiet
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,10 +21,15 @@ $root = Split-Path -Parent $PSScriptRoot
 $backupTask = 'PurinBlog-Backup'
 $diskTask = 'PurinBlog-DiskCheck'
 
-function Write-Step($message) { Write-Host "[tasks] $message" -ForegroundColor Cyan }
+function Write-Step($message) {
+    if (-not $Quiet) { Write-Host "[tasks] $message" -ForegroundColor Cyan }
+}
 
 if ($Remove) {
-    foreach ($name in @($backupTask, $diskTask)) {
+    $targets = @()
+    if (-not $SkipBackup) { $targets += $backupTask }
+    if (-not $SkipDiskCheck) { $targets += $diskTask }
+    foreach ($name in $targets) {
         $existing = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
         if ($existing) {
             Unregister-ScheduledTask -TaskName $name -Confirm:$false
@@ -38,15 +45,17 @@ if ($Remove) {
 $powershell = (Get-Command powershell.exe).Source
 
 # --- 每日备份 ------------------------------------------------------------
-$backupArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\backup.ps1`""
-$backupAction = New-ScheduledTaskAction -Execute $powershell -Argument $backupArgs -WorkingDirectory $root
-$backupTrigger = New-ScheduledTaskTrigger -Daily -At $Time
-$backupSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopOnIdleEnd `
-    -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
+if (-not $SkipBackup) {
+    $backupArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\backup.ps1`""
+    $backupAction = New-ScheduledTaskAction -Execute $powershell -Argument $backupArgs -WorkingDirectory $root
+    $backupTrigger = New-ScheduledTaskTrigger -Daily -At $Time
+    $backupSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopOnIdleEnd `
+        -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
 
-Register-ScheduledTask -TaskName $backupTask -Action $backupAction -Trigger $backupTrigger `
-    -Settings $backupSettings -Description '个人博客：每日数据库 + 媒体库备份，保留 7 份' -Force | Out-Null
-Write-Step "已注册 $backupTask（每日 $Time）"
+    Register-ScheduledTask -TaskName $backupTask -Action $backupAction -Trigger $backupTrigger `
+        -Settings $backupSettings -Description '个人博客：每日数据库 + 媒体库备份，保留 7 份' -Force | Out-Null
+    Write-Step "已注册 $backupTask（每日 $Time）"
+}
 
 # --- 每小时磁盘巡检 ------------------------------------------------------
 if (-not $SkipDiskCheck) {
@@ -60,9 +69,11 @@ if (-not $SkipDiskCheck) {
     Write-Step "已注册 $diskTask（每小时）"
 }
 
-Write-Step '当前已注册：'
-Get-ScheduledTask -TaskName 'PurinBlog-*' -ErrorAction SilentlyContinue |
-    Select-Object TaskName, State |
-    Format-Table -AutoSize |
-    Out-String |
-    Write-Host
+if (-not $Quiet) {
+    Write-Step '当前已注册：'
+    Get-ScheduledTask -TaskName 'PurinBlog-*' -ErrorAction SilentlyContinue |
+        Select-Object TaskName, State |
+        Format-Table -AutoSize |
+        Out-String |
+        Write-Host
+}

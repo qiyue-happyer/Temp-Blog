@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
-import { siteApi } from '@/api'
+import { siteApi, tasksApi } from '@/api'
 import { errorMessage } from '@/api/http'
 import type { SiteConfig } from '@/api/types'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import AppCheckbox from '@/components/AppCheckbox.vue'
+import AppSwitch from '@/components/AppSwitch.vue'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
@@ -21,6 +22,7 @@ const SECTIONS = [
   { id: 'nav', label: '导航与社交' },
   { id: 'about', label: '关于页' },
   { id: 'account', label: '账号安全' },
+  { id: 'tasks', label: '计划任务' },
 ] as const
 
 const active = ref<(typeof SECTIONS)[number]['id']>('general')
@@ -55,6 +57,47 @@ const aboutMd = ref('')
 const aboutDirty = ref(false)
 
 const password = reactive({ old_password: '', new_password: '', confirm: '' })
+
+const taskState = reactive({
+  supported: false,
+  loading: false,
+  toggling: '' as string,
+  backup: false,
+  diskCheck: false,
+})
+
+async function loadTasks(): Promise<void> {
+  taskState.loading = true
+  try {
+    const data = await tasksApi.list()
+    taskState.supported = data.supported
+    for (const task of data.tasks) {
+      if (task.task === 'backup') taskState.backup = task.enabled
+      if (task.task === 'disk-check') taskState.diskCheck = task.enabled
+    }
+  } catch (error) {
+    toast.error(errorMessage(error, '计划任务状态加载失败'))
+  } finally {
+    taskState.loading = false
+  }
+}
+
+async function toggleTask(task: 'backup' | 'disk-check', enabled: boolean): Promise<void> {
+  taskState.toggling = task
+  try {
+    const data = await tasksApi.toggle(task, enabled)
+    for (const item of data.tasks) {
+      if (item.task === 'backup') taskState.backup = item.enabled
+      if (item.task === 'disk-check') taskState.diskCheck = item.enabled
+    }
+    toast.success(enabled ? '计划任务已开启' : '计划任务已关闭')
+  } catch (error) {
+    toast.error(errorMessage(error, '操作失败'))
+    await loadTasks()
+  } finally {
+    taskState.toggling = ''
+  }
+}
 
 const gateHint = computed(() => {
   if (!form.public) return 'SITE_PUBLIC=false：站点处于私有模式，只有登录后可见。'
@@ -183,6 +226,7 @@ watch(aboutMd, () => {
 onMounted(() => {
   applyDocumentTitle('设置')
   void load()
+  void loadTasks()
 })
 </script>
 
@@ -356,6 +400,34 @@ onMounted(() => {
             <p class="t-caption c-tertiary">
               三项开关来自后端环境变量，需要修改 .env 后重启服务。开放顺序：SITE_PUBLIC → ALLOW_ANONYMOUS_READ。
             </p>
+          </div>
+        </section>
+
+        <section id="settings-tasks" class="admin-panel">
+          <header class="admin-panel__head"><h2>计划任务</h2></header>
+          <div class="admin-panel__body stack-3">
+            <p v-if="!taskState.supported" class="t-caption c-tertiary">
+              当前环境不支持 Windows 计划任务管理，开关不可用。
+            </p>
+            <template v-else>
+              <AppSwitch
+                v-model="taskState.backup"
+                label="每日自动备份"
+                description="每天 03:00 备份数据库与媒体库（保留 7 份）"
+                :disabled="taskState.loading || taskState.toggling === 'backup'"
+                @update:model-value="(v) => toggleTask('backup', v)"
+              />
+              <AppSwitch
+                v-model="taskState.diskCheck"
+                label="每小时磁盘巡检"
+                description="每小时检查磁盘占用与媒体目录增长（超 85% 告警）"
+                :disabled="taskState.loading || taskState.toggling === 'disk-check'"
+                @update:model-value="(v) => toggleTask('disk-check', v)"
+              />
+              <p class="t-caption c-tertiary">
+                这些任务由 Windows 任务计划程序执行，仅在本机登录时运行；关闭后不再有终端弹窗。
+              </p>
+            </template>
           </div>
         </section>
       </div>

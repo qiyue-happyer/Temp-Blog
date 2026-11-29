@@ -19,6 +19,18 @@ export interface User {
   last_login_at: string | null
 }
 
+export interface ScheduledTask {
+  task: 'backup' | 'disk-check'
+  name: string
+  enabled: boolean
+  state: string
+}
+
+export interface ScheduledTasks {
+  supported: boolean
+  tasks: ScheduledTask[]
+}
+
 export interface TokenResponse {
   access_token: string
   token_type: string

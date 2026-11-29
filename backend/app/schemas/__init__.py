@@ -363,5 +363,20 @@ class HealthOut(BaseModel):
     database: str
 
 
+# --- scheduled tasks (Windows only) ---------------------------------------
+
+
+class ScheduledTaskOut(BaseModel):
+    task: str
+    name: str
+    enabled: bool
+    state: str
+
+
+class ScheduledTasksOut(BaseModel):
+    supported: bool
+    tasks: list[ScheduledTaskOut]
+
+
 TokenResponse.model_rebuild()
 CommentOut.model_rebuild()
