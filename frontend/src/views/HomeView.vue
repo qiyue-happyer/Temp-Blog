@@ -7,9 +7,8 @@ import { errorMessage } from '@/api/http'
 import type { DriveFile, PostListItem } from '@/api/types'
 import PageShell from '@/components/PageShell.vue'
 import Pagination from '@/components/Pagination.vue'
-import AppSkeleton from '@/components/AppSkeleton.vue'
 import DriveFileIcon from '@/components/DriveFileIcon.vue'
-import PostCard from '@/components/PostCard.vue'
+import PostCardRow from '@/components/PostCardRow.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { useToastStore } from '@/stores/toast'
@@ -140,12 +139,18 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
         <div class="card-grid">
           <template v-if="loading">
-            <div v-for="index in 4" :key="`post-skeleton-${index}`" class="post-card">
-              <div class="skeleton post-card__cover-skeleton" />
-              <AppSkeleton :rows="2" />
+            <div v-for="index in 4" :key="`post-skeleton-${index}`" class="card card-skeleton">
+              <div class="skeleton card-skeleton__thumb" />
+              <div class="card-skeleton__body">
+                <div class="skeleton" style="height: 18px; width: 62%" />
+                <div class="skeleton" style="height: 13px; width: 92%" />
+                <div class="skeleton" style="height: 13px; width: 46%" />
+              </div>
             </div>
           </template>
-          <PostCard v-for="post in posts" v-else :key="post.id" :post="post" class="reveal" />
+          <template v-else>
+            <PostCardRow v-for="post in posts" :key="post.id" :post="post" dense class="reveal" />
+          </template>
         </div>
 
         <div v-if="!loading && !posts.length" class="empty-state">
@@ -178,36 +183,43 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
         <div class="card-grid">
           <template v-if="filesLoading">
-            <div v-for="index in 4" :key="`file-skeleton-${index}`" class="card file-card">
-              <div class="skeleton file-card__media-skeleton" />
-              <AppSkeleton :rows="2" />
+            <div v-for="index in 4" :key="`file-skeleton-${index}`" class="card card-skeleton">
+              <div class="skeleton card-skeleton__thumb" />
+              <div class="card-skeleton__body">
+                <div class="skeleton" style="height: 18px; width: 62%" />
+                <div class="skeleton" style="height: 13px; width: 92%" />
+                <div class="skeleton" style="height: 13px; width: 46%" />
+              </div>
             </div>
           </template>
-          <a
-            v-for="file in files"
-            v-else
-            :key="file.id"
-            class="card file-card reveal"
-            :href="file.url"
-            :download="file.filename"
-          >
-            <span class="file-card__media">
-              <img
-                v-if="file.is_image"
-                class="file-card__image"
-                :src="previewUrl(file)"
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
-              <DriveFileIcon v-else fill :ext="file.ext" :mime="file.mime_type" />
-            </span>
-            <span class="file-card__name">{{ file.filename }}</span>
-            <span class="file-card__meta t-caption c-tertiary">
-              {{ formatBytes(file.size_bytes) }} · {{ fromNow(file.created_at) }}
-              <template v-if="file.download_count"> · {{ file.download_count }} 次下载</template>
-            </span>
-          </a>
+          <template v-else>
+            <a
+              v-for="file in files"
+              :key="file.id"
+              class="card file-card reveal"
+              :href="file.url"
+              :download="file.filename"
+            >
+              <span class="file-card__media">
+                <img
+                  v-if="file.is_image"
+                  class="file-card__image"
+                  :src="previewUrl(file)"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                <DriveFileIcon v-else fill :ext="file.ext" :mime="file.mime_type" />
+              </span>
+              <span class="file-card__body">
+                <span class="file-card__name">{{ file.filename }}</span>
+                <span class="file-card__meta t-caption c-tertiary">
+                  {{ formatBytes(file.size_bytes) }} · {{ fromNow(file.created_at) }}
+                  <template v-if="file.download_count"> · {{ file.download_count }} 次下载</template>
+                </span>
+              </span>
+            </a>
+          </template>
         </div>
 
         <div v-if="!filesLoading && !files.length" class="empty-state">
@@ -282,13 +294,14 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
 /* ============ 卡片网格 ============ */
 
-/* 「优先横向排列」：能塞几列就塞几列，窄屏才退回单列。
-   240px 的下限让 1092px 的版心稳定排到 4 列——3 列时单卡 348px，
-   对小屏幕和普通桌面都过大，读起来像画廊而不是列表。 */
+/* 「宽而扁」的单列列表：首页的两块内容（最近文章 / 公开资源）改成
+   横向卡片——缩略图在左、文字在右，整张卡宽度撑满版心而高度只有一屏
+   的五分之一左右。这样一屏能扫到更多条目，也不会像画廊那样把一篇文章
+   摊成一大块。 */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--s-3);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
   align-items: stretch;
 }
 
@@ -300,13 +313,6 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   margin-bottom: var(--s-3);
 }
 
-.post-card__cover-skeleton {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  margin-bottom: var(--s-3);
-  border-radius: var(--r-sm);
-}
-
 .section--resources {
   padding-top: 0;
 }
@@ -315,9 +321,10 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
 .file-card {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: var(--s-4);
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2);
   color: inherit;
   text-decoration: none;
   transition: box-shadow var(--d-fast) var(--ease), transform var(--d-fast) var(--ease-out);
@@ -330,10 +337,10 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 .file-card__media {
   display: grid;
   place-items: center;
-  width: 100%;
-  /* 与文章封面对齐：同一行里的卡片图片位一样高，网格才不会高低错落 */
+  flex: 0 0 auto;
+  width: 132px;
+  /* 扁一点的比例：整卡才不会被封面撑高 */
   aspect-ratio: 16 / 9;
-  margin-bottom: var(--s-3);
   border-radius: var(--r-sm);
   background: var(--c-bg-alt);
   overflow: hidden;
@@ -343,14 +350,16 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   height: 100%;
   object-fit: cover;
 }
-.file-card__media-skeleton {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  margin-bottom: var(--s-3);
+.file-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .file-card__name {
-  font-size: 16px;
-  line-height: 1.35;
+  font-size: 15px;
+  line-height: 1.3;
   font-weight: 700;
   /* 长文件名不撑破网格：两行截断 */
   display: -webkit-box;
@@ -363,6 +372,29 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   margin-top: auto;
 }
 
+/* ============ 骨架屏 ============ */
+
+.card-skeleton {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2);
+}
+.card-skeleton__thumb {
+  flex: 0 0 auto;
+  width: 132px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-sm);
+}
+.card-skeleton__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 @media (max-width: 734px) {
   .hero {
     min-height: 44vh;
@@ -370,16 +402,6 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   }
   .hero__title {
     font-size: var(--fs-title-1);
-  }
-  .card-grid {
-    grid-template-columns: 1fr;
-    gap: var(--s-2);
-  }
-}
-
-@media (max-width: 1023px) {
-  .card-grid {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   }
 }
 </style>

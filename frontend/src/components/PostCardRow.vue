@@ -10,12 +10,15 @@ import TagPill from './TagPill.vue'
  * Horizontal compact card used by list layouts (home "latest", tag pages when a
  * dense listing is wanted). Cover sits on the left as a fixed-ratio thumbnail;
  * title, summary and meta flow on the right.
+ *
+ * `dense` shrinks every dimension (thumb, padding, fonts) for grids where the
+ * card should read as a wide, short strip rather than a panel.
  */
-withDefaults(defineProps<{ post: PostListItem }>(), {})
+withDefaults(defineProps<{ post: PostListItem; dense?: boolean }>(), { dense: false })
 </script>
 
 <template>
-  <article class="post-card post-card--row">
+  <article class="post-card post-card--row" :class="{ 'post-card--dense': dense }">
     <RouterLink class="post-card__row-link" :to="`/posts/${post.slug}`">
       <!--
         Same a11y reasoning as PostCard: no aria-label on the link, the visible
@@ -36,7 +39,7 @@ withDefaults(defineProps<{ post: PostListItem }>(), {})
         :seed="post.slug"
         :glyph="post.title"
         radius="sm"
-        ratio="1 / 1"
+        :ratio="dense ? '16 / 9' : '1 / 1'"
       />
       <span class="post-card__row-body">
         <span class="post-card__row-head">
@@ -44,16 +47,22 @@ withDefaults(defineProps<{ post: PostListItem }>(), {})
           <h2 class="post-card__row-title">{{ post.title }}</h2>
         </span>
         <span v-if="post.summary" class="post-card__row-summary">{{ post.summary }}</span>
-        <PostMeta
-          class="post-card__row-meta"
-          :published-at="post.published_at"
-          :reading-min="post.reading_min"
-          :view-count="post.view_count"
-          :comment-count="post.comment_count"
-          show-views
-        />
-        <span v-if="post.tags.length" class="post-card__row-tags">
-          <TagPill v-for="tag in post.tags.slice(0, 3)" :key="tag.id" :tag="tag" />
+        <!--
+          时间、阅读量与标签收在同一个脚注区：普通排版时上下两行，密集排版
+          时并排成一行——横向卡片的高度预算很紧，少一行就矮一截。
+        -->
+        <span class="post-card__row-foot">
+          <PostMeta
+            class="post-card__row-meta"
+            :published-at="post.published_at"
+            :reading-min="post.reading_min"
+            :view-count="post.view_count"
+            :comment-count="post.comment_count"
+            show-views
+          />
+          <span v-if="post.tags.length" class="post-card__row-tags">
+            <TagPill v-for="tag in post.tags.slice(0, 3)" :key="tag.id" :tag="tag" />
+          </span>
         </span>
       </span>
     </RouterLink>
@@ -95,6 +104,14 @@ withDefaults(defineProps<{ post: PostListItem }>(), {})
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* 脚注区：普通排版下 meta 与标签各占一行，密集排版下并成一行。 */
+.post-card__row-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
 }
 
 .post-card__row-head {
@@ -148,6 +165,65 @@ withDefaults(defineProps<{ post: PostListItem }>(), {})
   }
   .post-card__row-summary {
     display: none;
+  }
+}
+
+/* ============ 密集排版（首页的两块列表） ============ */
+
+/* 首页的卡片要「宽而扁」：缩略图更小、内边距更紧、字号更轻，
+   标题与摘要各留一行，行高也收紧——一张卡的高度压到 90px 上下。 */
+.post-card--dense {
+  padding: var(--s-2);
+}
+
+.post-card--dense .post-card__row-link {
+  gap: var(--s-3);
+  align-items: center;
+}
+
+.post-card--dense .post-card__row-thumb {
+  width: 132px;
+  align-self: center;
+}
+
+.post-card--dense .post-card__row-body {
+  gap: 3px;
+}
+
+.post-card--dense .post-card__row-title {
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.post-card--dense .post-card__row-summary {
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-line-clamp: 1;
+}
+
+.post-card--dense .post-card__row-meta {
+  margin-top: 0;
+}
+
+/* 密集排版下脚注并成一行：时间/阅读量在左，标签在右，中间留空。 */
+.post-card--dense .post-card__row-foot {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.post-card--dense .post-card__row-tags {
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+@media (max-width: 480px) {
+  .post-card--dense .post-card__row-thumb {
+    width: 96px;
+  }
+  .post-card--dense .post-card__row-title {
+    font-size: 15px;
   }
 }
 </style>
