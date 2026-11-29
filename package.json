@@ -9,6 +9,7 @@
     "build": "node scripts/npm-build.mjs",
     "start": "powershell -ExecutionPolicy Bypass -File scripts/start-dev.ps1",
     "stop": "powershell -ExecutionPolicy Bypass -File scripts/stop-dev.ps1",
+    "lock:release": "powershell -ExecutionPolicy Bypass -File scripts/release-dir-lock.ps1",
     "backup": "powershell -ExecutionPolicy Bypass -File scripts/backup.ps1",
     "restore": "powershell -ExecutionPolicy Bypass -File scripts/restore.ps1 -Latest -Force",
     "smoke": "node scripts/npm-smoke.mjs",

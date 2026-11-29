@@ -17,7 +17,10 @@ param(
     [string]$WebPort = '5173',
     # MySQL 安装位置可按机器覆盖（换机 / 便携包时传入，代码里不绑死盘符）
     [string]$MySqlBin = $(if ($env:PURIN_MYSQL_BIN) { $env:PURIN_MYSQL_BIN } else { 'C:\Program Files\MySQL\MySQL Server 8.0\bin' }),
-    [string]$MyIni = $(if ($env:PURIN_MY_INI) { $env:PURIN_MY_INI } else { 'C:\ProgramData\MySQL\MySQL Server 8.0\my.ini' })
+    [string]$MyIni = $(if ($env:PURIN_MY_INI) { $env:PURIN_MY_INI } else { 'C:\ProgramData\MySQL\MySQL Server 8.0\my.ini' }),
+    # mysqld 启动时的工作目录。必须放在项目目录之外：mysqld 会一直持有 CWD 的
+    # 句柄，放在项目里会让整个仓库删不掉。留空则自动取 datadir / 系统临时目录。
+    [string]$MySqlWorkDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,6 +30,41 @@ $frontend = Join-Path $root 'frontend'
 $dataDir = Join-Path $root 'data'
 $python = Join-Path $backend '.venv\Scripts\python.exe'
 $mysqld = Join-Path $MySqlBin 'mysqld.exe'
+
+# --- mysqld 的工作目录（必须在项目之外） ------------------------------------
+# mysqld 的 my.ini 里 log-error / general_log_file 常见是相对路径，会按 CWD 解析；
+# 更重要的是进程会一直持有 CWD 的目录句柄。如果 CWD 落在项目根目录里，
+# 这个文件夹在 MySQL 存活期间就删不掉 / 改不了名（"文件夹正在使用"）。
+# 优先级：显式参数 > my.ini 里的 datadir > 系统临时目录。
+function Resolve-MySqlWorkDir {
+    param([string]$Requested, [string]$IniPath)
+
+    if ($Requested) {
+        if (Test-Path $Requested) { return (Resolve-Path $Requested).Path }
+        New-Item -ItemType Directory -Force -Path $Requested | Out-Null
+        return (Resolve-Path $Requested).Path
+    }
+
+    if ($IniPath -and (Test-Path $IniPath)) {
+        $datadir = $null
+        foreach ($line in Get-Content $IniPath -ErrorAction SilentlyContinue) {
+            $trimmed = $line.Trim()
+            if ($trimmed -match '^\s*datadir\s*=\s*(.+?)\s*$' -and $trimmed -notmatch '^\s*#') {
+                $datadir = $Matches[1].Trim('"', "'")
+                break
+            }
+        }
+        if ($datadir) {
+            $candidate = $datadir -replace '/', '\'
+            if (-not [System.IO.Path]::IsPathRooted($candidate)) {
+                $candidate = Join-Path $root $candidate
+            }
+            if (Test-Path $candidate) { return (Resolve-Path $candidate).Path }
+        }
+    }
+
+    return $env:TEMP
+}
 
 function Write-Step($message) { Write-Host "[dev] $message" -ForegroundColor Cyan }
 function Test-Port($port) {
@@ -41,8 +79,18 @@ if (Test-Port 3306) {
 }
 else {
     if (-not (Test-Path $mysqld)) { throw "找不到 mysqld.exe：$mysqld" }
-    Write-Step '启动 MySQL80…'
-    Start-Process -FilePath $mysqld -ArgumentList "--defaults-file=`"$myIni`"" -WindowStyle Hidden
+    $workDir = Resolve-MySqlWorkDir -Requested $MySqlWorkDir -IniPath $MyIni
+    Write-Step "启动 MySQL80…（工作目录 $workDir）"
+    # Start-Process 默认让子进程继承调用方的当前目录，于是 mysqld 的 CWD 会变成
+    # 项目根目录，并一直持有该目录的句柄 —— 之后这个文件夹就删不掉、改不了名
+    # （"文件夹正在使用"）。MySQL 本身根本不需要这个目录，必须显式把工作目录
+    # 指到 datadir 或系统临时目录去，把项目目录从它的视野里摘掉。
+    Start-Process -FilePath $mysqld `
+        -ArgumentList "--defaults-file=`"$myIni`"" `
+        -WorkingDirectory $workDir `
+        -WindowStyle Hidden -PassThru |
+        Select-Object -ExpandProperty Id |
+        ForEach-Object { Set-Content -LiteralPath (Join-Path $dataDir 'mysqld.pid') -Value $_ -Encoding ascii }
     $ready = $false
     foreach ($i in 1..40) {
         Start-Sleep -Seconds 1

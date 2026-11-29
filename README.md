@@ -319,12 +319,22 @@ powershell -ExecutionPolicy Bypass -File scripts\register-tasks.ps1
 
 | 现象 | 处理 |
 | --- | --- |
-| `Can't connect to MySQL` | `npm start` 会尝试拉起；也可手动 `Start-Process 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe' -ArgumentList '--defaults-file="C:\ProgramData\MySQL\MySQL Server 8.0\my.ini"'` |
+| `Can't connect to MySQL` | `npm start` 会尝试拉起；也可手动拉起，但**必须指定工作目录**，否则 mysqld 会一直占用项目目录（见下方「目录被占用」一节）：`Start-Process 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe' -ArgumentList '--defaults-file="C:\ProgramData\MySQL\MySQL Server 8.0\my.ini"' -WorkingDirectory 'D:\MySQLData'` |
 | 端口被占 | `npm stop` 后重试；API 默认 8000、Vite 5173 |
 | `ModuleNotFoundError` | 停掉 uvicorn 后 `uv sync`（运行中的 venv 不能被重建） |
 | 中文搜不到 | 确认 `ngram` 插件 ACTIVE、`ngram_token_size=2`；单字查询走 LIKE 兜底 |
 | 上传 415 | 只接受 PNG/JPEG/GIF/WebP/BMP，按文件头魔数校验，改扩展名无效 |
 | 上传 413 | 默认上限 10 MB（`MAX_UPLOAD_MB`） |
+
+### 目录被占用（无法删除 / 重命名项目文件夹）
+
+Windows 上，只要某个进程把目录设成「当前工作目录」，它就持有该目录句柄，目录在进程存活期间删不掉。
+最常见的元凶是 `mysqld.exe`：用 `Start-Process` 拉起它时子进程会继承调用方的 CWD，如果当时 CWD 是项目根目录，MySQL 就会一直锁住它。
+
+- 查是谁占着：`powershell -ExecutionPolicy Bypass -File scripts\release-dir-lock.ps1`
+- 解锁（会结束占用进程，确认后再用）：加 `-Stop` 参数；`npm stop -- -StopMySql` 也能停 MySQL 并释放锁
+- 根因修复：`scripts/start-dev.ps1` 现在用 `-WorkingDirectory` 把 mysqld 的工作目录设为 MySQL 的 `datadir`（默认 `D:\MySQLData`），不再占用项目目录
+ |
 
 ---
 

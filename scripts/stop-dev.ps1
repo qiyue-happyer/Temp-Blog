@@ -57,6 +57,9 @@ if ($web) {
 else { Write-Step 'Vite 未在运行' }
 
 # --- MySQL ----------------------------------------------------------------
+# 释放目录锁的关键：mysqld 进程会持有它工作目录的句柄。只要 mysqld 还活着，
+# 它的工作目录（曾经是项目根目录）就删不掉。所以停 MySQL 之后必须确认进程
+# 真的退出了，句柄才会被归还。
 if ($StopMySql) {
     $mysqladmin = Join-Path $MySqlBin 'mysqladmin.exe'
     if (Test-Path $mysqladmin) {
@@ -69,10 +72,45 @@ if ($StopMySql) {
                 $env:MYSQL_PWD = [uri]::UnescapeDataString($Matches['pass'])
                 & $mysqladmin --host=127.0.0.1 --port=3306 --user=$user shutdown 2>&1 | Out-Null
                 Remove-Item Env:\MYSQL_PWD -ErrorAction SilentlyContinue
-                Write-Step 'MySQL 已关闭'
+                Write-Step '已请求 MySQL 关闭'
             }
         }
     }
+
+    # 等进程真正退出（mysqladmin shutdown 是异步的），否则目录句柄还在。
+    $pidFile = Join-Path $root 'data\mysqld.pid'
+    $targets = @()
+    if (Test-Path $pidFile) {
+        $recorded = (Get-Content $pidFile | Select-Object -First 1).Trim()
+        if ($recorded -match '^\d+$') { $targets += [int]$recorded }
+    }
+    # 兜底：所有 mysqld 进程
+    $targets += @(Get-CimInstance Win32_Process -Filter "Name='mysqld.exe'" -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.ProcessId })
+
+    $targets = $targets | Sort-Object -Unique
+    $deadline = (Get-Date).AddSeconds(20)
+    while ((Get-Date) -lt $deadline) {
+        $alive = @($targets | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+        if (-not $alive) { break }
+        Start-Sleep -Milliseconds 500
+    }
+
+    $alive = @($targets | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+    if ($alive) {
+        # 还没退出：先把工作目录挪走没有意义，只能强杀。注意 taskkill /T 会连
+        # 一起带走 mysqld 的子进程（真正干活的那个）。
+        foreach ($id in $alive) {
+            Write-Step "MySQL PID $id 未退出，强制结束"
+            Stop-Tree $id
+        }
+        Start-Sleep -Seconds 1
+    }
+    if (Test-Path $pidFile) { Remove-Item $pidFile -Force -ErrorAction SilentlyContinue }
+    Write-Step 'MySQL 已停止（目录锁已释放）'
+}
+else {
+    Write-Step '未指定 -StopMySql：MySQL 保持运行（它会一直持有自己的工作目录）'
 }
 
 Write-Step '完成'
