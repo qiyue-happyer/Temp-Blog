@@ -21,7 +21,8 @@
 #   1. 只用 `git reset --hard` 同步代码，不碰被忽略的文件；
 #   2. 清理未跟踪文件时，必须显式列出路径，绝不用 -x / -X；
 #   3. 依赖、迁移、种子、重启、验证按顺序做，每一步都有日志；
-#   4. 任何一步失败都立刻停下，不带着半成品继续往下走。
+#   4. 重建 venv 之前先停服务（铁律 10），装完再起；
+#   5. 任何一步失败都立刻停下，不带着半成品继续往下走。
 
 set -u
 
@@ -74,14 +75,35 @@ if [ -n "$UNTRACKED" ]; then
   echo "$UNTRACKED" | sed 's/^/[update]   /'
 fi
 
-# --- 2. 依赖 ---------------------------------------------------------------
+# --- 2. 停服务（重建 venv 之前必须停） -------------------------------------
+# 铁律 10：uv sync 会重装 site-packages，正在跑的 uvicorn 下次 import 就炸。
+# 所以顺序是「先停 → 再装 → 再迁 → 再起」，不是「装着再重启」。
+STOPPED=0
+if [ "$DO_RESTART" -eq 1 ] && command -v pm2 >/dev/null 2>&1; then
+  echo "[update] pm2 stop $PM2_NAME (before touching the venv)"
+  pm2 stop "$PM2_NAME" || echo "[update] WARN: pm2 stop failed, continuing"
+  STOPPED=1
+fi
+
+# --- 3. 依赖 ---------------------------------------------------------------
 if [ "$SKIP_DEPS" -eq 1 ]; then
   echo "[update] skip deps (--skip-deps)"
 else
   if [ -x "$PYTHON" ]; then
     echo "[update] rebuilding venv with uv sync"
+    # uv 常常只装在 ~/.local/bin（非登录 shell 的 PATH 里没有），
+    # 所以这里不只依赖 `command -v`，也去几个常见位置找。
+    UV_BIN=""
     if command -v uv >/dev/null 2>&1; then
-      ( cd "$ROOT/backend" && uv sync --frozen ) || {
+      UV_BIN="$(command -v uv)"
+    else
+      for candidate in "$HOME/.local/bin/uv" /usr/local/bin/uv /usr/bin/uv; do
+        if [ -x "$candidate" ]; then UV_BIN="$candidate"; break; fi
+      done
+    fi
+    if [ -n "$UV_BIN" ]; then
+      echo "[update] uv=$UV_BIN"
+      ( cd "$ROOT/backend" && "$UV_BIN" sync --frozen ) || {
         echo "[update] FATAL: uv sync failed"
         exit 1
       }
@@ -100,7 +122,7 @@ else
   fi
 fi
 
-# --- 3. 迁移 ---------------------------------------------------------------
+# --- 4. 迁移 ---------------------------------------------------------------
 if [ -x "$PYTHON" ]; then
   echo "[update] alembic upgrade head"
   ( cd "$ROOT/backend" && "$PYTHON" -m alembic upgrade head ) || {
@@ -117,8 +139,12 @@ else
   echo "[update] skip migrations/seed: no interpreter"
 fi
 
-# --- 4. 重启 ---------------------------------------------------------------
-if [ "$DO_RESTART" -eq 1 ] && command -v pm2 >/dev/null 2>&1; then
+# --- 5. 启动 ---------------------------------------------------------------
+if [ "$STOPPED" -eq 1 ]; then
+  echo "[update] pm2 start $PM2_NAME"
+  pm2 start "$PM2_NAME" || { echo "[update] FATAL: pm2 start failed"; exit 1; }
+  pm2 save || true
+elif [ "$DO_RESTART" -eq 1 ] && command -v pm2 >/dev/null 2>&1; then
   echo "[update] pm2 restart $PM2_NAME"
   pm2 restart "$PM2_NAME" --update-env || { echo "[update] FATAL: pm2 restart failed"; exit 1; }
   pm2 save || true
