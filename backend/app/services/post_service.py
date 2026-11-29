@@ -127,31 +127,40 @@ async def list_posts(
     include_private: bool = False,
     deleted_only: bool = False,
 ) -> tuple[list[Post], int]:
-    stmt = base_query(include_deleted=deleted_only or include_private)
-    count_stmt = select(func.count(Post.id)).select_from(Post)
+    # 列表和计数必须使用完全相同的过滤条件，否则会出现
+    # 「表格里 2 行、标题却写共 1 篇」这种前后不一致。
+    # 所以这里只维护一份 filters，stmt 和 count_stmt 共用。
+    filters: list[Any] = []
 
     if deleted_only:
-        stmt = stmt.where(Post.deleted_at.is_not(None))
-        count_stmt = count_stmt.where(Post.deleted_at.is_not(None))
+        # 回收站
+        filters.append(Post.deleted_at.is_not(None))
     elif include_private:
-        count_stmt = count_stmt.where(Post.deleted_at.is_(None))
+        # 管理员列表：包含草稿/定时，但不含回收站里的文章
+        # （回收站有单独的列表页 /admin/posts/trash）
+        filters.append(Post.deleted_at.is_(None))
     else:
-        stmt = stmt.where(live_filter())
-        count_stmt = count_stmt.where(live_filter())
+        # 公开列表：只显示已发布、已到发布时间、且未删除的
+        filters.append(live_filter())
 
     if status_filter and include_private:
-        stmt = stmt.where(Post.status == status_filter)
-        count_stmt = count_stmt.where(Post.status == status_filter)
+        filters.append(Post.status == status_filter)
 
     if tag_slug:
         tag_subq = select(PostTag.post_id).join(Tag, Tag.id == PostTag.tag_id).where(Tag.slug == tag_slug)
-        stmt = stmt.where(Post.id.in_(tag_subq))
-        count_stmt = count_stmt.where(Post.id.in_(tag_subq))
+        filters.append(Post.id.in_(tag_subq))
 
     if q:
         like = f"%{q}%"
-        stmt = stmt.where(or_(Post.title.like(like), Post.summary.like(like)))
-        count_stmt = count_stmt.where(or_(Post.title.like(like), Post.summary.like(like)))
+        filters.append(or_(Post.title.like(like), Post.summary.like(like)))
+
+    stmt = base_query(include_deleted=deleted_only)
+    for clause in filters:
+        stmt = stmt.where(clause)
+
+    count_stmt = select(func.count(Post.id)).select_from(Post)
+    for clause in filters:
+        count_stmt = count_stmt.where(clause)
 
     total = (await db.execute(count_stmt)).scalar_one()
 

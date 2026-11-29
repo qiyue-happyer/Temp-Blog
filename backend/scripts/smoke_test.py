@@ -141,6 +141,22 @@ def run(base: str) -> None:
     check("soft delete", r.status_code == 204)
     r = client.get("/api/v1/posts/trash")
     check("trash lists it", any(i["id"] == post_id for i in r.json()["items"]), r.text[:300])
+
+    # 回收站里的文章不能出现在文章列表里，而且列表的 total 必须和
+    # 实际返回的行数一致（曾经出现过「表格 2 行、标题写共 1 篇」）。
+    r = client.get("/api/v1/posts", params={"status": "all", "size": 50})
+    listing = r.json()
+    check(
+        "trashed post hidden from admin list",
+        all(i["id"] != post_id for i in listing["items"]),
+        str(listing["items"]),
+    )
+    check(
+        "list total matches returned rows",
+        listing["meta"]["total"] == len(listing["items"]),
+        f"total={listing['meta']['total']} rows={len(listing['items'])}",
+    )
+
     r = client.post(f"/api/v1/posts/{post_id}/restore")
     check("restore", r.status_code == 200, r.text[:200])
 
