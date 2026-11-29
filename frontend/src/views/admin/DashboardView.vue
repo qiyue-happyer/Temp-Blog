@@ -160,10 +160,8 @@ onMounted(() => {
   background: var(--c-surface);
   box-shadow: var(--shadow-card);
   color: var(--c-ink);
-  transition: transform var(--d-fast) var(--ease);
 }
 .stat-card:hover {
-  transform: translateY(-2px);
   color: var(--c-ink);
 }
 .stat-card__label {
