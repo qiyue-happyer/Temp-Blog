@@ -94,6 +94,20 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+class ImmutableStaticFiles(StaticFiles):
+    """带内容哈希的前端产物可以长期缓存。
+
+    Vite 产出的文件名里带 hash，内容变了文件名就会变，所以
+    `immutable` 是安全的；反之 index.html 绝不能长缓存，否则浏览器会拿着
+    旧 HTML 去请求已经被删掉的旧 hash 资源，整站脚本全 404。
+    """
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Blog API",
@@ -161,7 +175,7 @@ def create_app() -> FastAPI:
     if dist.exists() and (dist / "index.html").exists():
         assets = dist / "assets"
         if assets.exists():
-            app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
+            app.mount("/assets", ImmutableStaticFiles(directory=str(assets)), name="assets")
 
         @app.get("/{full_path:path}", include_in_schema=False)
         async def spa(full_path: str):
@@ -177,7 +191,12 @@ def create_app() -> FastAPI:
                 return JSONResponse(status_code=404, content={"detail": "Not Found"})
             if full_path and candidate.is_file():
                 return FileResponse(candidate)
-            return FileResponse(dist / "index.html")
+            # index.html 一定要每次回源：它里面写着当前 bundle 的 hash，
+            # 缓存过的旧 HTML 会指向已经被替换掉的旧资源，页面就变成死页。
+            return FileResponse(
+                dist / "index.html",
+                headers={"Cache-Control": "no-cache, must-revalidate"},
+            )
     else:
 
         @app.get("/", include_in_schema=False)

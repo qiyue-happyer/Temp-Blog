@@ -77,6 +77,12 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/**
+ * 兜底时长（毫秒）：观察器迟迟不回调时，超过这个时间就把 .reveal 元素直接显示出来。
+ * 没有它，卡片可能永远停在 opacity:0 —— 既看不见，也点不到。
+ */
+export const REVEAL_FALLBACK_MS = 1200
+
 /** Observation helper: reveal elements once, then unobserve. */
 export function observeReveals(root: ParentNode = document): () => void {
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -103,5 +109,22 @@ export function observeReveals(root: ParentNode = document): () => void {
     observer.observe(node)
   })
 
-  return () => observer.disconnect()
+  /*
+    兜底：观察器有可能因为布局跳动、图片加载、浏览器后台标签页等原因一直
+    不回调，节点就永远停在 opacity:0 —— 内容等于消失，链接也点不到。
+    超过 REVEAL_FALLBACK_MS 还没出现的，一律直接显示。
+  */
+  const fallback = window.setTimeout(() => {
+    nodes.forEach((node) => {
+      if (!node.classList.contains('is-visible')) {
+        node.classList.add('is-visible')
+        observer.unobserve(node)
+      }
+    })
+  }, REVEAL_FALLBACK_MS)
+
+  return () => {
+    window.clearTimeout(fallback)
+    observer.disconnect()
+  }
 }

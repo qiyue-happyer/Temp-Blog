@@ -11,7 +11,14 @@
   opacity: 0;
   transform: translateY(24px);
   transition: opacity var(--d-slow) var(--ease-out), transform var(--d-slow) var(--ease-out);
-  will-change: opacity, transform;
+  /*
+    这里刻意不写 will-change。
+    will-change 会把元素永久提升为独立合成层，而合成层的命中测试矩形是
+    按帧异步更新的：动画期间（尤其是首屏刚渲染、字体还没加载完时）用
+    坐标点它，偶尔会打空——表现就是「卡片点不动」。实测在动画进行中
+    document.elementFromPoint() 返回 null，而动画结束后同一个坐标正常。
+    去掉 will-change 后动画照常播，但命中测试始终跟着真实位置走。
+  */
 }
 
 .reveal.is-visible {
