@@ -357,11 +357,12 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   color: inherit;
   text-decoration: none;
   overflow: hidden;
-  transition: box-shadow var(--d-fast) var(--ease), transform var(--d-fast) var(--ease-out);
 }
+/* 资源卡不做 hover 效果：它本身不是链接（只有「下载」按钮是），
+   浮起来会让人以为整张卡能点。这里只把阴影压回常态，
+   不写 transform —— 免得盖掉 .reveal 的入场动画。 */
 .file-card:hover {
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-3px);
+  box-shadow: var(--shadow-card);
   color: inherit;
 }
 .file-card__media {

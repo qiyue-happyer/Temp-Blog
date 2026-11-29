@@ -130,8 +130,15 @@ const readingBadge = computed(() =>
 </template>
 
 <style scoped>
+/* 卡片标题是链接里的文字：a 的默认色是链接蓝，跟参考图的深色标题不符，
+   这里让链接继承卡片的正文色，标题就跟着 --c-ink 走。 */
 .post-card__link {
   display: block;
+  color: inherit;
+}
+
+.post-card__link:hover {
+  color: inherit;
 }
 
 /* ============ 学习通式竖排卡片 ============ */
