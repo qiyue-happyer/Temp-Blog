@@ -149,7 +149,14 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
             </div>
           </template>
           <template v-else>
-            <PostCardRow v-for="post in posts" :key="post.id" :post="post" dense class="reveal" />
+            <PostCardRow
+              v-for="post in posts"
+              :key="post.id"
+              :post="post"
+              dense
+              :show-summary="false"
+              class="reveal"
+            />
           </template>
         </div>
 
@@ -193,12 +200,10 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
             </div>
           </template>
           <template v-else>
-            <a
+            <div
               v-for="file in files"
               :key="file.id"
               class="card file-card reveal"
-              :href="file.url"
-              :download="file.filename"
             >
               <span class="file-card__media">
                 <img
@@ -218,7 +223,15 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
                   <template v-if="file.download_count"> · {{ file.download_count }} 次下载</template>
                 </span>
               </span>
-            </a>
+              <!--
+                下载只由这个按钮触发：卡片本身不再是链接，免得路人随手
+                点一下标题就把文件拉了下来。接口默认 Content-Disposition:
+                attachment，并自己累加下载次数。
+              -->
+              <a class="btn btn--xs file-card__download" :href="file.url" :download="file.filename">
+                下载
+              </a>
+            </div>
           </template>
         </div>
 
@@ -294,15 +307,24 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
 /* ============ 卡片网格 ============ */
 
-/* 「宽而扁」的单列列表：首页的两块内容（最近文章 / 公开资源）改成
-   横向卡片——缩略图在左、文字在右，整张卡宽度撑满版心而高度只有一屏
-   的五分之一左右。这样一屏能扫到更多条目，也不会像画廊那样把一篇文章
-   摊成一大块。 */
+/* 首页的两块内容（最近文章 / 公开资源）用同一套「宽而扁」的横向卡片：
+   缩略图在左、文字在右。列表优先横向排——一屏能扫到更多条目，
+   也不会像画廊那样把一篇文章摊成一大块。 */
 .card-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  /* auto-fit + minmax(420px, 1fr)：条目多时两列并排（每列约 540px），
+     只有一条时它自动撑满整个版心——不论哪种情况，卡片都是「宽大于高」
+     的横条，而不是被挤成小方块。 */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: var(--s-2);
   align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  /* 窄屏放不下两列宽卡，退回一列：保持「宽而扁」而不是变成小方块。 */
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .section-head {
@@ -323,7 +345,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-2);
   padding: var(--s-2);
   color: inherit;
   text-decoration: none;
@@ -338,7 +360,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 132px;
+  width: 104px;
   /* 扁一点的比例：整卡才不会被封面撑高 */
   aspect-ratio: 16 / 9;
   border-radius: var(--r-sm);
@@ -358,7 +380,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   gap: 4px;
 }
 .file-card__name {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.3;
   font-weight: 700;
   /* 长文件名不撑破网格：两行截断 */
@@ -371,6 +393,11 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 .file-card__meta {
   margin-top: auto;
 }
+/* 下载按钮贴在卡片右端，永远不换行。 */
+.file-card__download {
+  flex: 0 0 auto;
+  align-self: center;
+}
 
 /* ============ 骨架屏 ============ */
 
@@ -378,12 +405,12 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-2);
   padding: var(--s-2);
 }
 .card-skeleton__thumb {
   flex: 0 0 auto;
-  width: 132px;
+  width: 108px;
   aspect-ratio: 16 / 9;
   border-radius: var(--r-sm);
 }

@@ -13,8 +13,14 @@ import TagPill from './TagPill.vue'
  *
  * `dense` shrinks every dimension (thumb, padding, fonts) for grids where the
  * card should read as a wide, short strip rather than a panel.
+ *
+ * `showSummary=false` drops the summary line entirely — the home page wants the
+ * card to stay one line tall, and the full text belongs to the detail page.
  */
-withDefaults(defineProps<{ post: PostListItem; dense?: boolean }>(), { dense: false })
+withDefaults(
+  defineProps<{ post: PostListItem; dense?: boolean; showSummary?: boolean }>(),
+  { dense: false, showSummary: true },
+)
 </script>
 
 <template>
@@ -46,7 +52,7 @@ withDefaults(defineProps<{ post: PostListItem; dense?: boolean }>(), { dense: fa
           <span v-if="post.is_pinned" class="post-card__row-pin" title="置顶">📌</span>
           <h2 class="post-card__row-title">{{ post.title }}</h2>
         </span>
-        <span v-if="post.summary" class="post-card__row-summary">{{ post.summary }}</span>
+        <span v-if="showSummary && post.summary" class="post-card__row-summary">{{ post.summary }}</span>
         <!--
           时间、阅读量与标签收在同一个脚注区：普通排版时上下两行，密集排版
           时并排成一行——横向卡片的高度预算很紧，少一行就矮一截。
@@ -171,18 +177,18 @@ withDefaults(defineProps<{ post: PostListItem; dense?: boolean }>(), { dense: fa
 /* ============ 密集排版（首页的两块列表） ============ */
 
 /* 首页的卡片要「宽而扁」：缩略图更小、内边距更紧、字号更轻，
-   标题与摘要各留一行，行高也收紧——一张卡的高度压到 90px 上下。 */
+   标题只留一行，高度压到 70px 上下。 */
 .post-card--dense {
   padding: var(--s-2);
 }
 
 .post-card--dense .post-card__row-link {
-  gap: var(--s-3);
+  gap: var(--s-2);
   align-items: center;
 }
 
 .post-card--dense .post-card__row-thumb {
-  width: 132px;
+  width: 108px;
   align-self: center;
 }
 
@@ -191,8 +197,13 @@ withDefaults(defineProps<{ post: PostListItem; dense?: boolean }>(), { dense: fa
 }
 
 .post-card--dense .post-card__row-title {
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.25;
+  /* 单行标题：卡片高度不能被标题折行撑开 */
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .post-card--dense .post-card__row-summary {
@@ -220,10 +231,10 @@ withDefaults(defineProps<{ post: PostListItem; dense?: boolean }>(), { dense: fa
 
 @media (max-width: 480px) {
   .post-card--dense .post-card__row-thumb {
-    width: 96px;
+    width: 88px;
   }
   .post-card--dense .post-card__row-title {
-    font-size: 15px;
+    font-size: 14px;
   }
 }
 </style>
