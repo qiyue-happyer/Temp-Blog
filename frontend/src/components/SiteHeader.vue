@@ -3,6 +3,7 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 
@@ -135,6 +136,7 @@ watch([() => route.path, links], () => void nextTick(measurePill), { deep: true 
         </RouterLink>
       </div>
       <div class="site-nav__actions">
+        <ThemeToggle />
         <button class="btn btn--icon" type="button" aria-label="搜索" @click="goSearch">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
             <circle cx="11" cy="11" r="7" />
