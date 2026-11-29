@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
+from app.core.config import gate_value
 from app.models.site_setting import SiteSetting
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -102,7 +102,7 @@ class SiteConfigService:
         data.pop("about_html", None)
         return {
             **data,
-            "public": settings.site_public,
-            "allow_anonymous_read": settings.anonymous_read_allowed,
-            "allow_anonymous_write": settings.anonymous_write_allowed,
+            "public": gate_value("site_public"),
+            "allow_anonymous_read": gate_value("site_public") and gate_value("allow_anonymous_read"),
+            "allow_anonymous_write": gate_value("site_public") and gate_value("allow_anonymous_write"),
         }

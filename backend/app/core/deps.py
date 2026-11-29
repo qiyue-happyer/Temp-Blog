@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
+from app.core.config import gate_value
 from app.core.security import decode_token
 from app.db.session import get_db
 from app.models.user import User
@@ -68,7 +68,7 @@ async def require_read_access(
     """
     if user is not None:
         return user
-    if settings.anonymous_read_allowed:
+    if gate_value("site_public") and gate_value("allow_anonymous_read"):
         return None
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -82,7 +82,7 @@ async def require_write_access(
 ) -> User | None:
     if user is not None:
         return user
-    if settings.anonymous_write_allowed:
+    if gate_value("site_public") and gate_value("allow_anonymous_write"):
         return None
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="需要登录")
 

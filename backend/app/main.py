@@ -19,6 +19,7 @@ from app.api.v1 import auth, comments, drive, feed, health, media, posts, search
 from app.core.config import settings
 from app.core.logging import request_id_var, setup_logging
 from app.core.ratelimit import install_rate_limit
+from app.services.gate import GateService
 from app.services.markdown import pygments_css
 
 logger = logging.getLogger("app")
@@ -36,6 +37,15 @@ async def lifespan(app: FastAPI):
             path.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             logger.warning("cannot create %s directory %s: %s", label, path, exc)
+    # Admin-editable gate overrides live in site_settings; load them before the
+    # first request so the effective access rules match what the UI shows.
+    from app.db.session import SessionLocal
+
+    try:
+        async with SessionLocal() as session:
+            await GateService(session).load()
+    except Exception as exc:  # pragma: no cover - DB not ready at boot
+        logger.warning("cannot load gate overrides: %s", exc)
     logger.info(
         "startup env=%s public=%s anon_read=%s dist=%s",
         settings.app_env,
@@ -104,6 +114,8 @@ def create_app() -> FastAPI:
         app.include_router(module.router, prefix=api_prefix)
     # 网盘管理端点挂在 /api/v1/admin/drive，下载端点在上面的 router 里（公开可达）。
     app.include_router(drive.admin_router, prefix=api_prefix)
+    # 访问门禁开关（管理员），同样挂在 /api/v1/admin/ 下。
+    app.include_router(site.admin_router, prefix=api_prefix)
     # RSS / Atom / sitemap / robots live at the site root, not under /api/v1.
     app.include_router(feed.public_router)
 

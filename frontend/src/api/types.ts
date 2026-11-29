@@ -19,6 +19,14 @@ export interface User {
   last_login_at: string | null
 }
 
+export interface GateState {
+  site_public: boolean
+  allow_anonymous_read: boolean
+  allow_anonymous_write: boolean
+  sources: Record<string, 'env' | 'database'>
+  env_defaults: Record<string, boolean>
+}
+
 export interface ScheduledTask {
   task: 'backup' | 'disk-check'
   name: string

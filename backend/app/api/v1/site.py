@@ -14,13 +14,19 @@ from app.schemas import (
     AboutUpdate,
     FriendLinkIn,
     FriendLinkOut,
+    GateOut,
+    GateUpdate,
     SiteConfigOut,
     SiteConfigUpdate,
 )
+from app.services.gate import GateService
 from app.services.markdown import render_markdown
 from app.services.site_config import SiteConfigService
 
 router = APIRouter(prefix="/site", tags=["site"])
+admin_router = APIRouter(prefix="/admin/gates", tags=["gates"])
+
+_GATE_KEYS = ("site_public", "allow_anonymous_read", "allow_anonymous_write")
 
 ABOUT_KEY = "about_md"
 ABOUT_HTML_KEY = "about_html"
@@ -91,3 +97,15 @@ async def delete_link(link_id: int, user: CurrentUser, db: DbSession) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="友链不存在")
     await db.delete(link)
     await db.commit()
+
+
+@admin_router.get("", response_model=GateOut, summary="访问门禁状态（管理员）")
+async def get_gates(db: DbSession, _: CurrentUser) -> GateOut:
+    return GateOut(**await GateService(db).snapshot())
+
+
+@admin_router.put("/{key}", response_model=GateOut, summary="切换访问门禁开关（管理员）")
+async def set_gate(key: str, payload: GateUpdate, db: DbSession, _: CurrentUser) -> GateOut:
+    if key not in _GATE_KEYS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="开关不存在")
+    return GateOut(**await GateService(db).set(key, payload.enabled))

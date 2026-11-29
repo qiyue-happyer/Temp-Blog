@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
-import { siteApi, tasksApi } from '@/api'
+import { gatesApi, siteApi, tasksApi } from '@/api'
 import { errorMessage } from '@/api/http'
-import type { SiteConfig } from '@/api/types'
+import type { GateState, SiteConfig } from '@/api/types'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import AppCheckbox from '@/components/AppCheckbox.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
@@ -22,6 +22,7 @@ const SECTIONS = [
   { id: 'nav', label: '导航与社交' },
   { id: 'about', label: '关于页' },
   { id: 'account', label: '账号安全' },
+  { id: 'gate', label: '访问门禁' },
   { id: 'tasks', label: '计划任务' },
 ] as const
 
@@ -57,6 +58,75 @@ const aboutMd = ref('')
 const aboutDirty = ref(false)
 
 const password = reactive({ old_password: '', new_password: '', confirm: '' })
+
+const gateState = reactive({
+  loading: false,
+  toggling: '' as string,
+  site_public: false,
+  allow_anonymous_read: false,
+  allow_anonymous_write: false,
+  sources: {} as Record<string, 'env' | 'database'>,
+  env_defaults: {} as Record<string, boolean>,
+})
+
+const GATE_SWITCHES = [
+  {
+    key: 'site_public' as const,
+    label: '站点公开 (SITE_PUBLIC)',
+    description: '关闭时整站私有，访客一律要求登录；这是下面两个开关的总闸门。',
+  },
+  {
+    key: 'allow_anonymous_read' as const,
+    label: '允许匿名阅读 (ALLOW_ANONYMOUS_READ)',
+    description: '站点公开后开启，访客无需登录即可阅读文章、订阅 RSS。',
+  },
+  {
+    key: 'allow_anonymous_write' as const,
+    label: '允许匿名写入 (ALLOW_ANONYMOUS_WRITE)',
+    description: '站点公开后开启，访客无需登录即可发表评论（谨慎开启）。',
+  },
+]
+
+function applyGateState(data: GateState): void {
+  gateState.site_public = data.site_public
+  gateState.allow_anonymous_read = data.allow_anonymous_read
+  gateState.allow_anonymous_write = data.allow_anonymous_write
+  gateState.sources = data.sources
+  gateState.env_defaults = data.env_defaults
+  Object.assign(form, {
+    public: data.site_public,
+    allow_anonymous_read: data.allow_anonymous_read,
+    allow_anonymous_write: data.allow_anonymous_write,
+  })
+}
+
+async function loadGates(): Promise<void> {
+  gateState.loading = true
+  try {
+    applyGateState(await gatesApi.get())
+  } catch (error) {
+    toast.error(errorMessage(error, '门禁状态加载失败'))
+  } finally {
+    gateState.loading = false
+  }
+}
+
+async function toggleGate(key: 'site_public' | 'allow_anonymous_read' | 'allow_anonymous_write', enabled: boolean): Promise<void> {
+  gateState.toggling = key
+  try {
+    applyGateState(await gatesApi.set(key, enabled))
+    toast.success('开关已生效（无需重启）')
+  } catch (error) {
+    toast.error(errorMessage(error, '切换失败'))
+    await loadGates()
+  } finally {
+    gateState.toggling = ''
+  }
+}
+
+function gateSourceLabel(key: string): string {
+  return gateState.sources[key] === 'database' ? '后台设置' : '环境变量'
+}
 
 const taskState = reactive({
   supported: false,
@@ -226,6 +296,7 @@ watch(aboutMd, () => {
 onMounted(() => {
   applyDocumentTitle('设置')
   void load()
+  void loadGates()
   void loadTasks()
 })
 </script>
@@ -388,17 +459,26 @@ onMounted(() => {
           </div>
         </section>
 
-        <section class="admin-panel">
+        <section id="settings-gate" class="admin-panel">
           <header class="admin-panel__head"><h2>访问门禁</h2></header>
-          <div class="admin-panel__body stack-2">
+          <div class="admin-panel__body stack-3">
             <p class="t-caption c-secondary">{{ gateHint }}</p>
-            <ul class="gate-list">
-              <li>SITE_PUBLIC：<strong>{{ form.public ? 'true' : 'false' }}</strong></li>
-              <li>ALLOW_ANONYMOUS_READ：<strong>{{ form.allow_anonymous_read ? 'true' : 'false' }}</strong></li>
-              <li>ALLOW_ANONYMOUS_WRITE：<strong>{{ form.allow_anonymous_write ? 'true' : 'false' }}</strong></li>
-            </ul>
+            <div v-for="item in GATE_SWITCHES" :key="item.key" class="stack-1">
+              <AppSwitch
+                :model-value="gateState[item.key]"
+                :label="item.label"
+                :description="item.description"
+                :disabled="gateState.loading || gateState.toggling === item.key"
+                @update:model-value="(v) => toggleGate(item.key, v)"
+              />
+              <p class="t-caption c-tertiary gate-source">
+                当前值来自{{ gateSourceLabel(item.key) }}（环境变量默认 {{
+                  gateState.env_defaults[item.key] ? 'true' : 'false'
+                }}）；后台切换后立即生效，无需修改 .env 或重启。
+              </p>
+            </div>
             <p class="t-caption c-tertiary">
-              三项开关来自后端环境变量，需要修改 .env 后重启服务。开放顺序：SITE_PUBLIC → ALLOW_ANONYMOUS_READ。
+              开放顺序：先开 SITE_PUBLIC，再开 ALLOW_ANONYMOUS_READ。仅当站点公开时，匿名读/写开关才实际生效。
             </p>
           </div>
         </section>
@@ -462,13 +542,8 @@ onMounted(() => {
   box-shadow: var(--shadow-card);
   font-weight: 400;
 }
-.gate-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--c-ink-secondary);
-  font-family: var(--font-mono);
+.gate-source {
+  padding-left: 52px;
 }
 .check-cell {
   display: flex;

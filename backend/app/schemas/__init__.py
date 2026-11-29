@@ -378,5 +378,22 @@ class ScheduledTasksOut(BaseModel):
     tasks: list[ScheduledTaskOut]
 
 
+# --- access gates (env defaults + DB overrides) -----------------------------
+
+
+class GateOut(BaseModel):
+    site_public: bool
+    allow_anonymous_read: bool
+    allow_anonymous_write: bool
+    sources: dict[str, str]
+    env_defaults: dict[str, bool]
+
+
+class GateUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
 TokenResponse.model_rebuild()
 CommentOut.model_rebuild()

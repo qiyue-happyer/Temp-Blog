@@ -13,6 +13,7 @@ import type {
   DriveStats,
   FriendLink,
   FriendLinkPayload,
+  GateState,
   Media,
   Page,
   PostDetail,
@@ -156,6 +157,12 @@ export const siteApi = {
   updateLink: (id: number, payload: FriendLinkPayload) =>
     http.put<FriendLink>(`/site/links/${id}`, payload).then((r) => r.data),
   removeLink: (id: number) => http.delete<void>(`/site/links/${id}`).then((r) => r.data),
+}
+
+export const gatesApi = {
+  get: () => http.get<GateState>('/admin/gates').then((r) => r.data),
+  set: (key: 'site_public' | 'allow_anonymous_read' | 'allow_anonymous_write', enabled: boolean) =>
+    http.put<GateState>(`/admin/gates/${key}`, { enabled }).then((r) => r.data),
 }
 
 export const feedApi = {

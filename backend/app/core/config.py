@@ -26,6 +26,34 @@ _SSL_MODE_PARAMS = {"ssl-mode", "ssl_mode", "sslmode"}
 _SSL_TRUE_PARAMS = {"ssl", "tls", "use_ssl"}
 _SSL_TRUE_VALUES = {"1", "true", "yes", "required", "verify_ca", "verify_identity"}
 
+# --- runtime feature-gate overrides ----------------------------------------
+# Env / .env supplies the defaults.  Values persisted in site_settings by the
+# admin switches are applied here at startup and on every change, so toggling
+# a gate takes effect immediately - no .env edit, no restart.
+GATE_KEYS = ("site_public", "allow_anonymous_read", "allow_anonymous_write")
+_gate_overrides: dict[str, bool] = {}
+
+
+def gate_value(key: str) -> bool:
+    """Effective value of a gate: a persisted override wins over the env default."""
+    if key in _gate_overrides:
+        return _gate_overrides[key]
+    return bool(getattr(settings, key, False))
+
+
+def gate_source(key: str) -> str:
+    """Where the effective value comes from - used to explain switches in the UI."""
+    return "database" if key in _gate_overrides else "env"
+
+
+def apply_gates(values: dict[str, bool], *, replace: bool = True) -> None:
+    """Install gate overrides in memory. Called by GateService on load/change."""
+    if replace:
+        _gate_overrides.clear()
+    _gate_overrides.update(
+        {key: bool(value) for key, value in values.items() if key in GATE_KEYS}
+    )
+
 
 def _parse_query(query: str) -> list[tuple[str, str]]:
     """Split a raw query string without decoding it.
@@ -203,11 +231,11 @@ class Settings(BaseSettings):
     def anonymous_read_allowed(self) -> bool:
         """Anonymous reads are only possible once the site is public AND the
         read switch is on.  ``SITE_PUBLIC`` being false always wins."""
-        return self.site_public and self.allow_anonymous_read
+        return gate_value("site_public") and gate_value("allow_anonymous_read")
 
     @property
     def anonymous_write_allowed(self) -> bool:
-        return self.site_public and self.allow_anonymous_write
+        return gate_value("site_public") and gate_value("allow_anonymous_write")
 
 
 @lru_cache(maxsize=1)
