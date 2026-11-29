@@ -8,7 +8,7 @@ import type { DriveFile, PostListItem } from '@/api/types'
 import PageShell from '@/components/PageShell.vue'
 import Pagination from '@/components/Pagination.vue'
 import DriveFileIcon from '@/components/DriveFileIcon.vue'
-import PostCardRow from '@/components/PostCardRow.vue'
+import PostCard from '@/components/PostCard.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { useToastStore } from '@/stores/toast'
@@ -149,12 +149,14 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
             </div>
           </template>
           <template v-else>
-            <PostCardRow
+            <PostCard
               v-for="post in posts"
               :key="post.id"
               :post="post"
-              dense
+              tile
               :show-summary="false"
+              :author-name="site.config.author"
+              :author-avatar="site.config.avatar"
               class="reveal"
             />
           </template>
@@ -222,15 +224,15 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
                   {{ formatBytes(file.size_bytes) }} · {{ fromNow(file.created_at) }}
                   <template v-if="file.download_count"> · {{ file.download_count }} 次下载</template>
                 </span>
+                <!--
+                  下载只由这个按钮触发：卡片本身不再是链接，免得路人随手
+                  点一下标题就把文件拉了下来。接口默认 Content-Disposition:
+                  attachment，并自己累加下载次数。
+                -->
+                <a class="btn btn--xs file-card__download" :href="file.url" :download="file.filename">
+                  下载
+                </a>
               </span>
-              <!--
-                下载只由这个按钮触发：卡片本身不再是链接，免得路人随手
-                点一下标题就把文件拉了下来。接口默认 Content-Disposition:
-                attachment，并自己累加下载次数。
-              -->
-              <a class="btn btn--xs file-card__download" :href="file.url" :download="file.filename">
-                下载
-              </a>
             </div>
           </template>
         </div>
@@ -307,21 +309,25 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
 /* ============ 卡片网格 ============ */
 
-/* 首页的两块内容（最近文章 / 公开资源）用同一套「宽而扁」的横向卡片：
-   缩略图在左、文字在右。列表优先横向排——一屏能扫到更多条目，
-   也不会像画廊那样把一篇文章摊成一大块。 */
+/* 首页的两块内容（最近文章 / 公开资源）用同一套「学习通式竖排卡片」：
+   封面顶天立地，标题与信息行排在封面下方，卡片之间横向并排成网格。
+   竖排比横条更像一个可扫读的画廊：一眼能比出封面与标题。 */
 .card-grid {
   display: grid;
-  /* auto-fit + minmax(420px, 1fr)：条目多时两列并排（每列约 540px），
-     只有一条时它自动撑满整个版心——不论哪种情况，卡片都是「宽大于高」
-     的横条，而不是被挤成小方块。 */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: var(--s-2);
+  /* 每列约 268px：1140px 版心正好排下 4 列，与学习通的四列课程卡一致；
+     卡片多了会自动折行，窄屏退回两列 / 一列。 */
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--s-3);
   align-items: stretch;
 }
 
-@media (max-width: 900px) {
-  /* 窄屏放不下两列宽卡，退回一列：保持「宽而扁」而不是变成小方块。 */
+@media (max-width: 1023px) {
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
   .card-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -341,14 +347,16 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
 /* ============ 资源卡 ============ */
 
+/* 资源卡与文章卡同构：封面位在上，文件名与信息在下，
+   下载按钮跟在信息后面——竖排才放得下按钮而不显拥挤。 */
 .file-card {
   display: flex;
-  flex-direction: row;
-  align-items: center;
+  flex-direction: column;
   gap: var(--s-2);
-  padding: var(--s-2);
+  padding: 0;
   color: inherit;
   text-decoration: none;
+  overflow: hidden;
   transition: box-shadow var(--d-fast) var(--ease), transform var(--d-fast) var(--ease-out);
 }
 .file-card:hover {
@@ -360,10 +368,8 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 104px;
-  /* 扁一点的比例：整卡才不会被封面撑高 */
+  width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: var(--r-sm);
   background: var(--c-bg-alt);
   overflow: hidden;
 }
@@ -377,11 +383,12 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  padding: 12px 14px 14px;
 }
 .file-card__name {
-  font-size: 14px;
-  line-height: 1.3;
+  font-size: 15px;
+  line-height: 1.35;
   font-weight: 700;
   /* 长文件名不撑破网格：两行截断 */
   display: -webkit-box;
@@ -393,26 +400,26 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 .file-card__meta {
   margin-top: auto;
 }
-/* 下载按钮贴在卡片右端，永远不换行。 */
+/* 下载按钮跟在信息下面，永远不换行。 */
 .file-card__download {
-  flex: 0 0 auto;
-  align-self: center;
+  align-self: flex-start;
+  margin-top: 2px;
 }
 
 /* ============ 骨架屏 ============ */
 
 .card-skeleton {
   display: flex;
-  flex-direction: row;
-  align-items: center;
+  flex-direction: column;
   gap: var(--s-2);
-  padding: var(--s-2);
+  padding: 0;
+  overflow: hidden;
 }
 .card-skeleton__thumb {
   flex: 0 0 auto;
-  width: 108px;
+  width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: var(--r-sm);
+  border-radius: 0;
 }
 .card-skeleton__body {
   flex: 1;
@@ -420,6 +427,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px 14px 14px;
 }
 
 @media (max-width: 734px) {
