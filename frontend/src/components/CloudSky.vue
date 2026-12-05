@@ -14,7 +14,23 @@ const blurB = `cs-blurB-${uid}`
 const sunGlow = `cs-sunGlow-${uid}`
 const skyG = `cs-skyG-${uid}`
 const ftG = `cs-ftG-${uid}`
-const gradClass = `cs-grad-${uid.replace(/:/g, '')}`
+
+/**
+ * stop 的颜色必须写在元素自己的 style 上，不能靠 `:global([class*='cs-grad-']) .g1`
+ * 这类后代选择器：vue 的 scoped 编译 + 构建期压缩会把那段规则压成
+ * `[class*=cs-grad-]{stop-color:var(--cs-mist)}`（同优先级、丢了 .g1/.g2/.g3），
+ * 于是三层停靠点全部取到最后一个变量，整块天空变成透明的黑。
+ * 内联 style 不参与该 scoped 变换，且 var() 仍随明暗主题走。
+ */
+const SKY_STOPS = [
+  { offset: '0', color: 'var(--cs-sky)' },
+  { offset: '.58', color: 'var(--cs-cloud)' },
+  { offset: '1', color: 'var(--cs-mist)' },
+]
+const FT_STOPS = [
+  { offset: '0', color: 'var(--cs-sky)' },
+  { offset: '1', color: 'var(--cs-cloud)' },
+]
 </script>
 
 <template>
@@ -37,10 +53,8 @@ const gradClass = `cs-grad-${uid.replace(/:/g, '')}`
         <stop offset="0" stop-color="#fff8dc" stop-opacity=".95" />
         <stop offset="1" stop-color="#fff8dc" stop-opacity="0" />
       </linearGradient>
-      <linearGradient :id="skyG" x1="0" y1="0" x2="0" y2="1" :class="gradClass">
-        <stop class="g1" offset="0" />
-        <stop class="g2" offset=".58" />
-        <stop class="g3" offset="1" />
+      <linearGradient :id="skyG" x1="0" y1="0" x2="0" y2="1">
+        <stop v-for="s in SKY_STOPS" :key="s.offset" :offset="s.offset" :style="{ stopColor: s.color }" />
       </linearGradient>
     </defs>
     <rect width="1200" height="460" :fill="`url(#${skyG})`" />
@@ -78,9 +92,8 @@ const gradClass = `cs-grad-${uid.replace(/:/g, '')}`
       <filter :id="blurB" x="-30%" y="-30%" width="160%" height="160%">
         <feGaussianBlur stdDeviation="26" />
       </filter>
-      <linearGradient :id="ftG" x1="0" y1="0" x2="0" y2="1" :class="gradClass">
-        <stop class="g1" offset="0" />
-        <stop class="g2" offset="1" />
+      <linearGradient :id="ftG" x1="0" y1="0" x2="0" y2="1">
+        <stop v-for="s in FT_STOPS" :key="s.offset" :offset="s.offset" :style="{ stopColor: s.color }" />
       </linearGradient>
     </defs>
     <rect width="1200" height="320" :fill="`url(#${ftG})`" />
@@ -104,15 +117,5 @@ const gradClass = `cs-grad-${uid.replace(/:/g, '')}`
   height: 100%;
   z-index: 0;
   pointer-events: none;
-}
-:global(.cs-grad) .g1,
-:global([class*='cs-grad-']) .g1 {
-  stop-color: var(--cs-sky);
-}
-:global([class*='cs-grad-']) .g2 {
-  stop-color: var(--cs-cloud);
-}
-:global([class*='cs-grad-']) .g3 {
-  stop-color: var(--cs-mist);
 }
 </style>
