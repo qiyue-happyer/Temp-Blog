@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import SiteFooter from './SiteFooter.vue'
+import CloudFooter from './CloudFooter.vue'
 import { observeReveals } from '@/utils/dom'
 
 /**
@@ -77,7 +77,7 @@ onBeforeUnmount(() => {
         <slot />
       </div>
     </main>
-    <SiteFooter v-if="!noFooter" />
+    <CloudFooter v-if="!noFooter" />
   </div>
 </template>
 

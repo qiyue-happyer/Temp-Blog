@@ -4,6 +4,8 @@ import { RouterView, useRoute } from 'vue-router'
 import { ConfigProvider } from 'reka-ui'
 
 import AppToast from '@/components/AppToast.vue'
+import CloudIcons from '@/components/CloudIcons.vue'
+import ReadingProgress from '@/components/ReadingProgress.vue'
 import SiteHeader from '@/components/SiteHeader.vue'
 
 const route = useRoute()
@@ -34,6 +36,8 @@ const translations = {
 
 <template>
   <ConfigProvider :translations="translations">
+    <CloudIcons />
+    <ReadingProgress />
     <SiteHeader v-if="showSiteHeader" />
     <RouterView v-slot="{ Component, route: current }">
       <component :is="Component" :key="current.path" />

@@ -113,7 +113,10 @@ watch([() => route.path, links], () => void nextTick(measurePill), { deep: true 
 <template>
   <CollapsibleRoot v-model:open="menuOpen" as="header" class="site-header">
     <nav class="site-nav" :class="{ 'is-scrolled': scrolled }" aria-label="主导航">
-      <RouterLink to="/" class="site-nav__brand">{{ site.title }}</RouterLink>
+      <RouterLink to="/" class="site-nav__brand">
+        <svg class="cs-ic" aria-hidden="true"><use href="#cs-i-cloud" /></svg>
+        {{ site.title }}
+      </RouterLink>
       <div ref="linksEl" class="site-nav__links">
         <span
           class="site-nav__pill"

@@ -1,0 +1,146 @@
+/* ------------------------------------------------------------------
+   Cloudscape (原型 K) design layer.
+   The palette follows the theme attribute the app already uses, so
+   the reading side picks up the "云景框景" look without touching the
+   admin side's existing tokens.
+   ------------------------------------------------------------------ */
+
+:root {
+  --cs-sky: #a0d4ee;
+  --cs-cloud: #b1dff6;
+  --cs-mist: #ddeef8;
+  --cs-blurple: #4242fa;
+  --cs-raspberry: #e60067;
+  --cs-ink: #1a1a2e;
+  --cs-ink2: #5b6079;
+  --cs-ink3: #9aa0b5;
+  --cs-line: #e3e6f0;
+  --cs-card: #ffffff;
+  --cs-soft: #fafbff;
+  --cs-on-media: #ffffff;
+}
+
+html[data-theme='dark'] {
+  --cs-sky: #0d1b2c;
+  --cs-cloud: #122538;
+  --cs-mist: #0a1523;
+  --cs-blurple: #8b8bff;
+  --cs-raspberry: #ff5c9d;
+  --cs-ink: #eaeffb;
+  --cs-ink2: #9fb0c8;
+  --cs-ink3: #6c7f99;
+  --cs-line: #1e3046;
+  --cs-card: #101d2c;
+  --cs-soft: #0c1725;
+  --cs-on-media: #eaeffb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --cs-sky: #0d1b2c;
+    --cs-cloud: #122538;
+    --cs-mist: #0a1523;
+    --cs-blurple: #8b8bff;
+    --cs-raspberry: #ff5c9d;
+    --cs-ink: #eaeffb;
+    --cs-ink2: #9fb0c8;
+    --cs-ink3: #6c7f99;
+    --cs-line: #1e3046;
+    --cs-card: #101d2c;
+    --cs-soft: #0c1725;
+    --cs-on-media: #eaeffb;
+  }
+}
+
+/* 全站统一的图标尺寸与非文字分隔点 */
+.cs-ic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: inline-block;
+  vertical-align: -3px;
+}
+.cs-ic--sm {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.cs-ic--lg {
+  width: 22px;
+  height: 22px;
+}
+.cs-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+
+/* 阅读进度条（原型 K 的 .prog） */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--cs-raspberry);
+  z-index: 60;
+  transition: width 0.1s linear;
+  pointer-events: none;
+}
+
+/* 代码块复制（正文里的 pre 被增强后套上这层） */
+.cs-code {
+  margin: 1.6em 0;
+  border: 1px solid var(--cs-line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--cs-card);
+}
+.cs-code__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 15px;
+  border-bottom: 1px solid var(--cs-line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--cs-ink2);
+}
+.cs-code__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.cs-code__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: inherit;
+  font-size: 11px;
+  border: 1px solid var(--cs-line);
+  background: transparent;
+  color: var(--cs-ink2);
+  border-radius: 7px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+.cs-code__copy:hover {
+  border-color: var(--cs-blurple);
+  color: var(--cs-blurple);
+}
+.cs-code pre {
+  margin: 0;
+  border-radius: 0;
+  background: var(--cs-soft);
+}
+
+/* Markdown 图片放大：让正文图片明确可点 */
+.markdown-body img {
+  cursor: zoom-in;
+}

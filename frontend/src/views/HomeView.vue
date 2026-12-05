@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { driveApi, postsApi } from '@/api'
 import { errorMessage } from '@/api/http'
@@ -9,6 +9,9 @@ import PageShell from '@/components/PageShell.vue'
 import Pagination from '@/components/Pagination.vue'
 import DriveFileIcon from '@/components/DriveFileIcon.vue'
 import PostCard from '@/components/PostCard.vue'
+import CloudSky from '@/components/CloudSky.vue'
+import HeroAvatar from '@/components/HeroAvatar.vue'
+import PostActions from '@/components/PostActions.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { useToastStore } from '@/stores/toast'
@@ -18,6 +21,7 @@ import { formatBytes, fromNow } from '@/utils/format'
 const site = useSiteStore()
 const auth = useAuthStore()
 const toast = useToastStore()
+const router = useRouter()
 
 const posts = ref<PostListItem[]>([])
 const page = ref(1)
@@ -47,9 +51,6 @@ const eyebrow = computed(() => site.config.subtitle || site.title)
 const heroText = computed(
   () => site.config.description || '这里记录关于代码、设计与生活的一些想法。',
 )
-
-/** 一行问候的落款：有作者名就署上，没有就省掉，避免出现「，」的孤零零标点。 */
-const greetingTail = computed(() => (site.config.author ? `，我是${site.config.author}` : ''))
 
 async function loadPosts(target = 1): Promise<void> {
   loading.value = true
@@ -95,6 +96,11 @@ function changePage(target: number): void {
   void loadPosts(target).then(() => window.scrollTo({ top: 0 }))
 }
 
+/** 随机漫步：跳到抽中的那篇文章。 */
+function onRandom(post: PostListItem): void {
+  void router.push(`/posts/${post.slug}`)
+}
+
 function applySeo(): void {
   applyDocumentTitle()
   setMeta('description', site.config.description)
@@ -120,13 +126,18 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
 <template>
   <PageShell bleed>
-    <section class="hero">
+    <section class="hero cs-hero">
+      <CloudSky variant="hero" />
       <div class="shell shell--content hero__inner">
-        <p class="hero__eyebrow t-caption">{{ eyebrow }}</p>
+        <p class="hero__eyebrow t-caption">
+          <svg class="cs-ic cs-ic--sm" aria-hidden="true"><use href="#cs-i-cloud" /></svg>
+          {{ eyebrow }}
+        </p>
         <h1 class="hero__title">
-          {{ greeting }}<span class="hero__tail">{{ greetingTail }}</span>
+          写代码，也写点<br /><span>有意思的东西。</span>
         </h1>
         <p class="hero__lead t-body">{{ heroText }}</p>
+        <HeroAvatar />
       </div>
     </section>
 
@@ -173,6 +184,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
           :total="total"
           @update:page="changePage"
         />
+        <PostActions :posts="posts" @random="onRandom" />
       </div>
     </section>
 
@@ -251,60 +263,59 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 <style scoped>
 .hero {
   position: relative;
-  /* 问候语只占一屏的上半：52vh 加下面 100px 的 section 内边距，
-     在 760px 高的视口里空出一整块接近 200px 的白色，看起来像断页。
-     40vh 让标题落到视觉中心偏上，卡片紧跟其后。 */
+  /* 云景框景：天空由内联 SVG 绘制，跟随主题 */
+  background: var(--cs-sky);
   min-height: 40vh;
   display: grid;
   place-items: center;
   padding: var(--s-7) var(--s-3) var(--s-6);
   overflow: hidden;
 }
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: -20%;
-  background: var(--gradient-hero);
-  filter: blur(60px);
-  pointer-events: none;
-  /**
-   * The wash is clipped by the hero box, so at the top edge it used to start at
-   * full strength and read as a tinted band under the nav. Ramping the opacity
-   * in from the edge turns that cut into a fade.
-   */
-  mask-image: var(--mask-hero-fade);
+.hero :deep(.cs-sky-art) {
+  z-index: 0;
 }
 .hero__inner {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 190px;
+  gap: 28px;
   align-items: center;
-  gap: var(--s-2);
-  text-align: center;
+  text-align: left;
 }
 .hero__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--c-ink-muted);
+  letter-spacing: 0.16em;
+  color: var(--cs-blurple);
 }
 .hero__title {
   font-family: var(--font-display);
-  font-size: var(--fs-display-2);
-  line-height: 1.05;
-  letter-spacing: -0.022em;
-  font-weight: 700;
-  /* 大字收紧字距是 Apple 的做法；中文句子不折行才立得住 */
+  font-size: clamp(36px, 5.4vw, 62px);
+  line-height: 1.18;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  margin: 16px 0 20px;
   text-wrap: balance;
 }
-.hero__tail {
-  color: var(--c-ink-muted);
-  font-weight: 400;
+.hero__title span {
+  color: var(--cs-blurple);
 }
 .hero__lead {
-  max-width: 32em;
-  margin-top: var(--s-1);
-  color: var(--c-ink-secondary);
+  max-width: 33em;
+  color: var(--cs-ink2);
   text-wrap: pretty;
+}
+@media (max-width: 760px) {
+  .hero__inner {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .hero__eyebrow {
+    justify-content: center;
+  }
 }
 
 /* ============ 卡片网格 ============ */
