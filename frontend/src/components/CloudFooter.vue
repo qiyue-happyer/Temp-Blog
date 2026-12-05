@@ -41,6 +41,20 @@ const copyright = computed(() => site.config.copyright || `© ${year} ${site.tit
   overflow: hidden;
   text-align: center;
   background: var(--cs-mist);
+  /*
+   * 段落文字压在白云之上，通用 --cs-ink2 在深色下对比度只有约 1.7:1（几乎糊掉）。
+   * 原型 K 的 footer 单独给了这行颜色（light #2c3a54 / dark #c3d0e2），移植时丢了，
+   * 这里补回，并跟随同一个主题开关（data-theme 或系统偏好）。
+   */
+  --ft-p: #2c3a54;
+}
+html[data-theme='dark'] .cs-footer {
+  --ft-p: #c3d0e2;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .cs-footer {
+    --ft-p: #c3d0e2;
+  }
 }
 .cs-footer :deep(.cs-sky-art) {
   opacity: 0.9;
@@ -57,7 +71,7 @@ const copyright = computed(() => site.config.copyright || `© ${year} ${site.tit
 }
 .cs-footer p {
   font-size: 14px;
-  color: var(--cs-ink2);
+  color: var(--ft-p);
   margin: 0 0 18px;
 }
 .cs-footer__meta {
