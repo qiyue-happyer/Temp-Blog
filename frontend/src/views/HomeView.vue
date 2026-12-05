@@ -129,14 +129,16 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
     <section class="hero cs-hero">
       <CloudSky variant="hero" />
       <div class="shell shell--content hero__inner">
-        <p class="hero__eyebrow t-caption">
-          <svg class="cs-ic cs-ic--sm" aria-hidden="true"><use href="#cs-i-cloud" /></svg>
-          {{ eyebrow }}
-        </p>
-        <h1 class="hero__title">
-          写代码，也写点<br /><span>有意思的东西。</span>
-        </h1>
-        <p class="hero__lead t-body">{{ heroText }}</p>
+        <div class="hero__copy">
+          <p class="hero__eyebrow t-caption">
+            <svg class="cs-ic cs-ic--sm" aria-hidden="true"><use href="#cs-i-cloud" /></svg>
+            {{ eyebrow }}
+          </p>
+          <h1 class="hero__title">
+            写代码，也写点<br /><span>有意思的东西。</span>
+          </h1>
+          <p class="hero__lead t-body">{{ heroText }}</p>
+        </div>
         <HeroAvatar />
       </div>
     </section>
