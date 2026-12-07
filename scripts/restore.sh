@@ -26,9 +26,15 @@ DB_ONLY=0
 FILES_TO=""
 
 usage() {
-    sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
+
+# 必须先于参数解析初始化：否则下面的 while 解析到的 --user/--password
+# 会在解析结束后被清空（这个顺序 bug 曾让 --user root 静默失效）。
+FORCE_USER=""
+FORCE_PASS=""
+FORCE_PASS_SET=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -59,10 +65,6 @@ warn() { printf '\033[33m[restore]\033[0m %s\n' "$*" >&2; }
 [[ -f "$ENV_FILE" ]] || { echo "找不到 $ENV_FILE" >&2; exit 1; }
 DB_URL="$(grep -E '^[[:space:]]*DATABASE_URL[[:space:]]*=' "$ENV_FILE" | head -1 | cut -d= -f2- | tr -d '"'"'"'')"
 [[ -n "$DB_URL" ]] || { echo "$ENV_FILE 里没有 DATABASE_URL" >&2; exit 1; }
-
-FORCE_USER=""
-FORCE_PASS=""
-FORCE_PASS_SET=0
 
 # mysql+asyncmy://user:pass@host:port/db?charset=utf8mb4
 parse_url() {
