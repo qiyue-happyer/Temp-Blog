@@ -17,6 +17,7 @@ import type {
   FriendLink,
   FriendLinkPayload,
   GateState,
+  LikeState,
   Media,
   Page,
   PostDetail,
@@ -26,6 +27,7 @@ import type {
   ScheduledTasks,
   SearchResponse,
   SiteConfig,
+  SiteOverview,
   Tag,
   TokenResponse,
   User,
@@ -82,6 +84,9 @@ export const postsApi = {
     http.get<AdjacentPosts>(`/posts/${slug}/adjacent`).then((r) => r.data),
   related: (slug: string) =>
     http.get<PostListItem[]>(`/posts/${slug}/related`).then((r) => r.data),
+  likeState: (slug: string) => http.get<LikeState>(`/posts/${slug}/like`).then((r) => r.data),
+  toggleLike: (slug: string) =>
+    http.post<LikeState>(`/posts/${slug}/like`, {}).then((r) => r.data),
   create: (payload: PostPayload) =>
     http.post<PostDetail>('/posts', payload).then((r) => r.data),
   update: (id: number, payload: PostPayload) =>
@@ -149,6 +154,7 @@ export const siteApi = {
   updateConfig: (payload: Partial<SiteConfig>) =>
     http.put<SiteConfig>('/site/config', payload).then((r) => r.data),
   about: () => http.get<AboutContent>('/site/about').then((r) => r.data),
+  overview: () => http.get<SiteOverview>('/site/overview').then((r) => r.data),
   updateAbout: (content_md: string) =>
     http.put<AboutContent>('/site/about', { content_md }).then((r) => r.data),
   links: (includeHidden = false) =>

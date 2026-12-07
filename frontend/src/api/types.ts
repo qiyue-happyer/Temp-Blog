@@ -72,6 +72,7 @@ export interface PostListItem {
   is_pinned: boolean
   sort_weight: number
   view_count: number
+  like_count: number
   word_count: number
   reading_min: number
   published_at: string | null
@@ -239,6 +240,24 @@ export interface ArchiveMonth {
 export interface ArchiveYear {
   year: number
   months: ArchiveMonth[]
+}
+
+export interface LikeState {
+  liked: boolean
+  like_count: number
+}
+
+/** 首页「信息条 + 侧栏」用的公开汇总，后端只统计已发布文章。 */
+export interface SiteOverview {
+  post_count: number
+  tag_count: number
+  total_views: number
+  total_likes: number
+  total_words: number
+  first_published: string | null
+  latest_published: string | null
+  tags: Tag[]
+  months: { year: number; month: number; count: number }[]
 }
 
 export interface Health {

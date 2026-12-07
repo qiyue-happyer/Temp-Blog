@@ -9,6 +9,7 @@ import AppSkeleton from '@/components/AppSkeleton.vue'
 import CommentTree from '@/components/CommentTree.vue'
 import CoverPlaceholder from '@/components/CoverPlaceholder.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import LikeButton from '@/components/LikeButton.vue'
 import MarkdownBody from '@/components/MarkdownBody.vue'
 import PageShell from '@/components/PageShell.vue'
 import PostMeta from '@/components/PostMeta.vue'
@@ -150,6 +151,7 @@ watch(slug, (value) => {
         <TocSidebar :items="post.toc" />
         <div class="post-main">
           <MarkdownBody :html="post.content_html" />
+          <LikeButton :slug="post.slug" :like-count="post.like_count" />
           <ShareBar :url="canonical" :title="post.title" />
         </div>
       </div>

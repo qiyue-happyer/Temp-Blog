@@ -15,6 +15,7 @@ from app.core.deps import (
 from app.models.post import Post
 from app.schemas import (
     AdjacentPosts,
+    LikeOut,
     Page,
     PageMeta,
     PostCreate,
@@ -23,6 +24,7 @@ from app.schemas import (
     PostUpdate,
     TagOut,
 )
+from app.services import likes
 from app.services import post_service as svc
 from app.services.markdown import parse_toc
 
@@ -44,6 +46,7 @@ def _list_item(post: Post, comments: int = 0) -> PostListItem:
         is_pinned=post.is_pinned,
         sort_weight=post.sort_weight,
         view_count=post.view_count,
+        like_count=post.like_count,
         word_count=post.word_count,
         reading_min=post.reading_min,
         published_at=post.published_at,
@@ -154,6 +157,54 @@ async def get_post(
             client_ip = request.client.host
         await svc.register_view(db, post, client_ip or "unknown", settings.secret_key)
     return _detail(post, admin=is_author)
+
+
+@router.post("/{slug}/like", response_model=LikeOut, summary="喜欢 / 取消喜欢")
+async def toggle_like(
+    slug: str, request: Request, db: DbSession, _: ReadAccess
+) -> LikeOut:
+    """Toggle the current visitor's like on one post.
+
+    A like is keyed on the salted IP hash, the same identity reads use, so an
+    anonymous visitor gets one vote per post without ever being asked to sign
+    in.  There is no dedupe window: pressing again *removes* the like rather
+    than adding a second one.
+
+    Gated on *read* access rather than write: a like is not user-generated
+    content that needs moderation, and closing anonymous comments should not
+    also close the heart button.
+    """
+    post = await svc.get_by_slug(db, slug)
+    if post is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="文章不存在")
+
+    client_ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if not client_ip and request.client:
+        client_ip = request.client.host
+    ip = client_ip or "unknown"
+
+    if await likes.liked_by(db, post.id, svc.hash_ip(ip, settings.secret_key)):
+        await likes.remove_like(db, post, ip, settings.secret_key)
+        liked = False
+    else:
+        await likes.add_like(db, post, ip, settings.secret_key)
+        liked = True
+    return LikeOut(liked=liked, like_count=post.like_count)
+
+
+@router.get("/{slug}/like", response_model=LikeOut, summary="我是否喜欢过这篇")
+async def get_like_state(
+    slug: str, request: Request, db: DbSession, _: ReadAccess
+) -> LikeOut:
+    post = await svc.get_by_slug(db, slug)
+    if post is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="文章不存在")
+
+    client_ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if not client_ip and request.client:
+        client_ip = request.client.host
+    liked = await likes.liked_by(db, post.id, svc.hash_ip(client_ip or "unknown", settings.secret_key))
+    return LikeOut(liked=liked, like_count=post.like_count)
 
 
 @router.post("", response_model=PostDetail, status_code=status.HTTP_201_CREATED, summary="新建文章")

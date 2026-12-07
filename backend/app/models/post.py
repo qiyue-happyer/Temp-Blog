@@ -46,6 +46,9 @@ class Post(Base):
     is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     sort_weight: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 喜欢数：post_likes 的物化计数。列表接口只读这一列，避免每条列表都
+    # 对明细表做一次 count(*)；唯一约束保证同一访客只能投一次。
+    like_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     word_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     reading_min: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     author_id: Mapped[int] = mapped_column(

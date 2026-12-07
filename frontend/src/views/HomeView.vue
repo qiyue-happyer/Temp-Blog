@@ -2,9 +2,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
-import { driveApi, postsApi } from '@/api'
+import { driveApi, postsApi, siteApi } from '@/api'
 import { errorMessage } from '@/api/http'
-import type { DriveFile, PostListItem } from '@/api/types'
+import type { DriveFile, PostListItem, SiteOverview } from '@/api/types'
 import PageShell from '@/components/PageShell.vue'
 import Pagination from '@/components/Pagination.vue'
 import DriveFileIcon from '@/components/DriveFileIcon.vue'
@@ -12,6 +12,7 @@ import PostCard from '@/components/PostCard.vue'
 import CloudSky from '@/components/CloudSky.vue'
 import HeroAvatar from '@/components/HeroAvatar.vue'
 import PostActions from '@/components/PostActions.vue'
+import SiteGlance from '@/components/SiteGlance.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { useToastStore } from '@/stores/toast'
@@ -32,6 +33,7 @@ const loading = ref(true)
 const files = ref<DriveFile[]>([])
 const fileTotal = ref(0)
 const filesLoading = ref(true)
+const overview = ref<SiteOverview | null>(null)
 
 /**
  * 问候语跟着一天的时间走，比一句固定标语更像「有人在这里」。
@@ -92,6 +94,18 @@ function previewUrl(file: DriveFile): string {
   return `${file.url}?inline=true&download=false`
 }
 
+/**
+ * 站点汇总（信息条 + 标签云 + 时间线）。
+ * 拿不到就当没有：私有站点下路人本来就会 401，首页不该因此变红。
+ */
+async function loadOverview(): Promise<void> {
+  try {
+    overview.value = await siteApi.overview()
+  } catch {
+    overview.value = null
+  }
+}
+
 function changePage(target: number): void {
   void loadPosts(target).then(() => window.scrollTo({ top: 0 }))
 }
@@ -118,7 +132,7 @@ function applySeo(): void {
 onMounted(async () => {
   greeting.value = pickGreeting()
   applySeo()
-  await Promise.all([loadPosts(1), loadFiles()])
+  await Promise.all([loadPosts(1), loadFiles(), loadOverview()])
 })
 
 watch(() => site.config.posts_per_page, () => void loadPosts(1))
@@ -143,13 +157,18 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
       </div>
     </section>
 
+    <!--
+      信息条 + 标签云/时间线紧贴在 hero 下方：读者落地第一眼除了标题，
+      还应该知道这个站写了多少、写了多久、别人在读什么。
+    -->
+    <SiteGlance :overview="overview" />
+
     <section class="section">
       <div class="shell shell--content">
         <header class="section-head">
           <h2 class="t-title-2">最近文章</h2>
           <span class="t-caption c-tertiary">共 {{ total }} 篇</span>
         </header>
-
         <div class="card-grid">
           <template v-if="loading">
             <div v-for="index in 4" :key="`post-skeleton-${index}`" class="card card-skeleton">

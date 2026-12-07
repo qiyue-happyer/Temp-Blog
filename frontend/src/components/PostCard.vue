@@ -67,8 +67,14 @@ const readingBadge = computed(() =>
           :glyph="post.title"
           radius="sm"
         />
-        <span v-if="post.view_count" class="post-card__badge">
-          <span aria-hidden="true">👁</span>{{ formatNumber(post.view_count) }}
+        <!-- 左角标是一组：阅读数与喜欢数并排，宽度随数字自然伸缩。 -->
+        <span v-if="post.view_count || post.like_count > 0" class="post-card__badges">
+          <span v-if="post.view_count" class="post-card__badge">
+            <span aria-hidden="true">👁</span>{{ formatNumber(post.view_count) }}
+          </span>
+          <span v-if="post.like_count > 0" class="post-card__badge">
+            <span aria-hidden="true">♥</span>{{ formatNumber(post.like_count) }}
+          </span>
         </span>
         <span class="post-card__badge post-card__badge--right">{{ readingBadge }}</span>
       </span>
@@ -238,7 +244,17 @@ const readingBadge = computed(() =>
   overflow: hidden;
 }
 
-/* 封面下缘的角标：观看数与时长 */
+/* 封面下缘的角标：观看数 / 喜欢数 / 时长。
+   左侧是阅读与喜欢的一组（.post-card__badges 负责定位与间距），
+   右侧是时长，单独绝对定位。 */
+.post-card__badges {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  gap: 6px;
+}
+
 .post-card__badge {
   position: absolute;
   left: 8px;
@@ -253,6 +269,11 @@ const readingBadge = computed(() =>
   font-size: 12px;
   line-height: 1.6;
   white-space: nowrap;
+}
+
+/* 组内的角标回到文档流，由 .post-card__badges 统一摆位。 */
+.post-card__badges .post-card__badge {
+  position: static;
 }
 
 .post-card__badge--right {

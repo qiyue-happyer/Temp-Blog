@@ -5,10 +5,12 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import and_, func, select, text
 
 from app.core.deps import CurrentUser, DbSession, ReadAccess
 from app.models.friend_link import FriendLink
+from app.models.post import Post
+from app.models.tag import PostTag, Tag
 from app.schemas import (
     AboutOut,
     AboutUpdate,
@@ -16,8 +18,11 @@ from app.schemas import (
     FriendLinkOut,
     GateOut,
     GateUpdate,
+    MonthCountOut,
     SiteConfigOut,
     SiteConfigUpdate,
+    SiteOverviewOut,
+    TagCountOut,
 )
 from app.services.gate import GateService
 from app.services.markdown import render_markdown
@@ -43,6 +48,79 @@ async def update_config(payload: SiteConfigUpdate, user: CurrentUser, db: DbSess
     service = SiteConfigService(db)
     await service.set_many(payload.model_dump(exclude_none=True))
     return SiteConfigOut(**await service.public_config())
+
+
+@router.get("/overview", response_model=SiteOverviewOut, summary="站点公开汇总（首页用）")
+async def get_overview(db: DbSession, _: ReadAccess) -> SiteOverviewOut:
+    """Everything the home page needs for its info bar and side rail.
+
+    One endpoint rather than four: these numbers are only meaningful together
+    (posts / tags / reads / likes over the same live-post set), and a single
+    round trip keeps the hero from popping in four separate stages.
+    """
+    live = and_(Post.status == "published", Post.deleted_at.is_(None))
+
+    totals = (
+        await db.execute(
+            select(
+                func.count(Post.id),
+                func.coalesce(func.sum(Post.view_count), 0),
+                func.coalesce(func.sum(Post.like_count), 0),
+                func.coalesce(func.sum(Post.word_count), 0),
+                func.min(func.coalesce(Post.published_at, Post.created_at)),
+                func.max(func.coalesce(Post.published_at, Post.created_at)),
+            ).where(live)
+        )
+    ).one()
+    post_count, views, likes, words, first_at, last_at = totals
+
+    tag_rows = (
+        await db.execute(
+            select(
+                Tag.id,
+                Tag.name,
+                Tag.slug,
+                func.count(PostTag.post_id).label("post_count"),
+            )
+            .join(PostTag, PostTag.tag_id == Tag.id)
+            .join(Post, Post.id == PostTag.post_id)
+            .where(live)
+            .group_by(Tag.id, Tag.name, Tag.slug)
+            .order_by(func.count(PostTag.post_id).desc(), Tag.name)
+        )
+    ).all()
+
+    stamp = func.coalesce(Post.published_at, Post.created_at)
+    month_rows = (
+        await db.execute(
+            select(
+                func.year(stamp).label("y"),
+                func.month(stamp).label("m"),
+                func.count(Post.id).label("c"),
+            )
+            .where(live)
+            .group_by("y", "m")
+            .order_by(text("y DESC"), text("m DESC"))
+        )
+    ).all()
+
+    return SiteOverviewOut(
+        post_count=int(post_count or 0),
+        tag_count=len(tag_rows),
+        total_views=int(views or 0),
+        total_likes=int(likes or 0),
+        total_words=int(words or 0),
+        first_published=first_at.date() if first_at else None,
+        latest_published=last_at.date() if last_at else None,
+        tags=[
+            TagCountOut(id=row.id, name=row.name, slug=row.slug, post_count=int(row.post_count))
+            for row in tag_rows
+        ],
+        months=[
+            MonthCountOut(year=int(row.y), month=int(row.m), count=int(row.c))
+            for row in month_rows
+        ],
+    )
 
 
 @router.get("/about", response_model=AboutOut, summary="关于页内容")

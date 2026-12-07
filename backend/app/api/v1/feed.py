@@ -12,7 +12,7 @@ from fastapi.responses import PlainTextResponse, Response
 from sqlalchemy import select
 
 from app.core.config import settings
-from app.core.deps import CurrentUser, DbSession, OptionalUser, require_read_access
+from app.core.deps import DbSession, OptionalUser, ReadAccess, require_read_access
 from app.models.tag import Tag
 from app.schemas import ArchiveGroup
 from app.services import post_service as svc
@@ -41,12 +41,14 @@ def _iso(dt: datetime | None) -> str:
     return value.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-@router.get("/archives", response_model=list[ArchiveGroup], summary="按年月归档（仅站长）")
-async def archives(db: DbSession, _: CurrentUser) -> list[ArchiveGroup]:
-    """The archive is the owner's own "every post at a glance" view.
+@router.get("/archives", response_model=list[ArchiveGroup], summary="按年月归档")
+async def archives(db: DbSession, _: ReadAccess) -> list[ArchiveGroup]:
+    """Every published post grouped by year/month, for the archive page.
 
-    Passers-by never get a nav entry for it, so the data behind it is not
-    public either — an anonymous caller gets 401 even on a public site.
+    Public since 2026-12-07: the archive is the natural "what has been written
+    here" view for a reader who just found the site, and hiding it made the
+    blog feel like it had nothing in it.  It still only lists *published*
+    posts, so drafts stay invisible.
     """
     posts, _total = await svc.list_posts(db, page=1, size=1000)
     buckets: dict[int, dict[int, list[dict]]] = {}

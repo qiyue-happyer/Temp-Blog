@@ -120,6 +120,7 @@ class PostListItem(ORMModel):
     is_pinned: bool
     sort_weight: int
     view_count: int
+    like_count: int = 0
     word_count: int
     reading_min: int
     published_at: datetime | None
@@ -142,6 +143,38 @@ class PostAdminDetail(PostDetail):
 class AdjacentPosts(BaseModel):
     prev: PostListItem | None = None
     next: PostListItem | None = None
+
+
+class LikeOut(BaseModel):
+    liked: bool
+    like_count: int
+
+
+class TagCountOut(BaseModel):
+    id: int
+    name: str
+    slug: str
+    post_count: int
+
+
+class MonthCountOut(BaseModel):
+    year: int
+    month: int
+    count: int
+
+
+class SiteOverviewOut(BaseModel):
+    """首页信息条 + 侧栏用的公开汇总，只统计路人看得到的文章。"""
+
+    post_count: int
+    tag_count: int
+    total_views: int
+    total_likes: int
+    total_words: int
+    first_published: date | None
+    latest_published: date | None
+    tags: list[TagCountOut]
+    months: list[MonthCountOut]
 
 
 class ScheduleRequest(BaseModel):
