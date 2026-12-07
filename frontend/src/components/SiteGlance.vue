@@ -18,13 +18,15 @@ const stats = computed(() => {
   const data = props.overview
   if (!data) return []
   const span = spanLabel(data)
-  return [
+  const items = [
     { label: '篇文章', value: formatNumber(data.post_count) },
     { label: '个标签', value: formatNumber(data.tag_count) },
     { label: '次阅读', value: formatNumber(data.total_views) },
     { label: '次喜欢', value: formatNumber(data.total_likes) },
     { label: span.unit, value: span.value },
   ]
+  // 「0 个标签」在首页是噪音而不是信息：还没打过标签的站不该先展示一个 0。
+  return items.filter((_, index) => index !== 1 || data.tag_count > 0)
 })
 
 /** 「写了 1 天 / 写了 8 个月」比一个日期更能说明这是个什么样的站。 */
@@ -52,8 +54,13 @@ function tagSize(count: number | undefined): string {
   return `${(12 + ratio * 3).toFixed(1)}px`
 }
 
-/** 时间线：最近 8 个月，从新到旧。 */
-const recentMonths = computed(() => (props.overview?.months ?? []).slice(0, 8))
+/** 时间线：最近 8 个月，从新到旧。只有一个月时不算时间线，先不占位。 */
+const recentMonths = computed(() => {
+  const months = props.overview?.months ?? []
+  return months.length >= 2 ? months.slice(0, 8) : []
+})
+
+const hasRail = computed(() => topTags.value.length > 0 || recentMonths.value.length > 0)
 </script>
 
 <template>
@@ -66,7 +73,7 @@ const recentMonths = computed(() => (props.overview?.months ?? []).slice(0, 8))
         </li>
       </ul>
 
-      <div class="glance-rail">
+      <div v-if="hasRail" class="glance-rail">
         <section v-if="topTags.length" class="glance-card">
           <header class="glance-card__head">
             <h2 class="t-callout">标签</h2>
@@ -108,19 +115,24 @@ const recentMonths = computed(() => (props.overview?.months ?? []).slice(0, 8))
 
 <style scoped>
 .site-glance {
-  padding: var(--s-5) 0 0;
+  padding: var(--s-6) 0 0;
 }
 
-/* 信息条：一条横贯版心的统计带，数字大、标签小。 */
+/* 信息条：一条横贯版心的统计带，数字大、标签小。
+   下边距只在有侧栏时生效，否则会和「最近文章」的 section 顶部内边距叠成一堵空白墙。 */
 .glance-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 0;
-  margin: 0 0 var(--s-4);
+  margin: 0 0 var(--s-3);
   padding: 14px 4px;
   list-style: none;
   border-top: 1px solid var(--cs-line);
   border-bottom: 1px solid var(--cs-line);
+}
+
+.site-glance:has(.glance-rail) .glance-bar {
+  margin-bottom: var(--s-4);
 }
 
 .glance-bar__item {
@@ -248,19 +260,25 @@ const recentMonths = computed(() => (props.overview?.months ?? []).slice(0, 8))
 }
 
 @media (max-width: 720px) {
+  /* 窄屏改成两列网格：flex 换行会把第 5 项甩成孤立的一行，
+     网格至少让「落单」这件事看起来是有意为之。 */
   .glance-bar {
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 0;
+    padding: 12px 0;
   }
   .glance-bar__item {
     padding: 0 12px;
-  }
-  .glance-bar__item:first-child {
-    padding-left: 0;
-  }
-  .glance-bar__item:last-child {
     border-right: 0;
-    padding-right: 0;
+  }
+  .glance-bar__item:nth-child(odd) {
+    padding-left: 0;
+    border-right: 1px solid var(--cs-line);
+  }
+  .glance-bar__item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    border-right: 0;
   }
   .glance-bar__item strong {
     font-size: 17px;

@@ -163,7 +163,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
     -->
     <SiteGlance :overview="overview" />
 
-    <section class="section">
+    <section class="section section--posts">
       <div class="shell shell--content">
         <header class="section-head">
           <h2 class="t-title-2">最近文章</h2>
@@ -375,6 +375,12 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
 .section--resources {
   padding-top: 0;
+}
+
+/* 信息条已经替「最近文章」挡掉了 hero 与列表之间的空白，
+   这里收一半内边距，免得两段留白叠在一起。 */
+.section--posts {
+  padding-top: var(--s-6);
 }
 
 /* ============ 资源卡 ============ */
