@@ -38,9 +38,9 @@ const readingRoutes: RouteRecordRaw[] = [
     path: '/archive',
     name: 'archive',
     component: () => import('@/views/ArchiveView.vue'),
-    // 归档是站长自己的浏览工具（一眼看完所有文章），对路人隐藏：
-    // 导航不显示入口，直接输网址也会被守卫弹到登录页。
-    meta: { title: '归档', requiresAuth: true },
+    // 2026-12-07 起公开：归档是读者了解「这里写过什么」最自然的入口，
+    // 藏起来只会让博客显得空。导航仍不主动放它，但直接输网址能看。
+    meta: { title: '归档' },
   },
   {
     path: '/search',
