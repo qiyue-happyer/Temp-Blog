@@ -5,6 +5,7 @@
 #   ./scripts/restore.sh --latest
 #   ./scripts/restore.sh --latest --db-only          # 只导数据库，不碰文件
 #   ./scripts/restore.sh --latest --into purin_new   # 导进另一个库（演练/换机）
+#   ./scripts/restore.sh --latest --into purin_new --user root --password xxx
 #   ./scripts/restore.sh --latest --files-to /srv/media.restored
 #
 # 安全策略：
@@ -40,6 +41,8 @@ while [[ $# -gt 0 ]]; do
         --db-only)   DB_ONLY=1; shift ;;
         --files-to)  FILES_TO="$2"; shift 2 ;;
         --env)       ENV_FILE="$2"; shift 2 ;;
+        --user)      FORCE_USER="$2"; shift 2 ;;
+        --password)  FORCE_PASS="$2"; shift 2 ;;
         -h|--help)   usage 0 ;;
         -*)          echo "未知参数：$1" >&2; usage 1 ;;
         *)           ARCHIVE="$1"; shift ;;
@@ -57,6 +60,9 @@ warn() { printf '\033[33m[restore]\033[0m %s\n' "$*" >&2; }
 DB_URL="$(grep -E '^[[:space:]]*DATABASE_URL[[:space:]]*=' "$ENV_FILE" | head -1 | cut -d= -f2- | tr -d '"'"'"'')"
 [[ -n "$DB_URL" ]] || { echo "$ENV_FILE 里没有 DATABASE_URL" >&2; exit 1; }
 
+FORCE_USER=""
+FORCE_PASS=""
+
 # mysql+asyncmy://user:pass@host:port/db?charset=utf8mb4
 parse_url() {
     local url="${DB_URL#*://}"
@@ -70,6 +76,9 @@ parse_url() {
 }
 parse_url
 TARGET_DB="${INTO:-$DB_NAME}"
+# --user/--password 覆盖 .env 里的账号（换库恢复、或 .env 口令过期时用）
+[[ -n "$FORCE_USER" ]] && DB_USER="$FORCE_USER"
+[[ -n "$FORCE_PASS" ]] && DB_PASS="$FORCE_PASS"
 
 MYSQL=(mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" --default-character-set=utf8mb4)
 export MYSQL_PWD="$DB_PASS"
@@ -98,7 +107,10 @@ CLEAN="$WORKDIR/database.clean.sql"
 grep -vE '^(CREATE DATABASE|USE `)' "$SQL_FILE" > "$CLEAN" || true
 
 step "导入 $TARGET_DB …"
-"${MYSQL[@]}" -e "CREATE DATABASE IF NOT EXISTS \`$TARGET_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+"${MYSQL[@]}" -e "CREATE DATABASE IF NOT EXISTS \`$TARGET_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci" \
+    || { warn "无法创建/访问 $TARGET_DB —— 数据库用户 $DB_USER 可能只有 $DB_NAME 的权限。"; \
+         warn "换库恢复请用有权限的账号，或先在 MySQL 里授权："; \
+         warn "  GRANT ALL ON \`$TARGET_DB\`.* TO '$DB_USER'@'$DB_HOST';"; exit 1; }
 "${MYSQL[@]}" "$TARGET_DB" < "$CLEAN"
 step '数据库导入完成'
 
