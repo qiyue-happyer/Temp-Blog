@@ -70,11 +70,11 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="admin-page">
-    <header class="admin-page__head">
+  <div class="admin-page">
+    <header class="admin-page-head">
       <div>
-        <h1 class="admin-page__title">阅读统计</h1>
-        <p class="admin-page__sub">
+        <h1 class="admin-page-title">阅读统计</h1>
+        <p class="t-caption c-tertiary" style="margin-top: 4px">
           文章被打开的次数。同一访客对同一篇文每小时只计一次，所以它衡量的是「有多少人读了」，不是刷了多少次。
         </p>
       </div>
@@ -83,7 +83,7 @@ onMounted(load)
       </button>
     </header>
 
-    <div class="stat-row">
+    <div class="stat-grid">
       <div v-for="card in cards" :key="card.label" class="stat-card">
         <span class="stat-card__label">{{ card.label }}</span>
         <strong class="stat-card__value">{{ card.value }}</strong>
@@ -144,10 +144,39 @@ onMounted(load)
         </ol>
       </div>
     </section>
-  </section>
+  </div>
 </template>
 
 <style scoped>
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--c-ink);
+}
+.stat-card__label {
+  font-size: 13px;
+  color: var(--c-ink-muted);
+}
+.stat-card__value {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
 .chart {
   display: block;
   width: 100%;
