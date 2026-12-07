@@ -420,7 +420,11 @@ async def create_backup(
             "tables": counts,
             "includes": includes,
             "warnings": warnings,
-            "note": "恢复方法见 scripts/restore.ps1；database.sql 可直接 mysql < database.sql 导入。",
+            "note": (
+                "恢复：./scripts/restore.sh <本压缩包>（Linux），"
+                "或 scripts/restore.ps1（Windows）。"
+                "也可直接 mysql < database.sql 导入。"
+            ),
         }
 
         stamp = started.strftime("%Y%m%d-%H%M%S")
