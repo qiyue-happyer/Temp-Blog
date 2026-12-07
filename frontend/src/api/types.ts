@@ -270,3 +270,33 @@ export interface DriveStats {
   public_count: number
   max_upload_mb: number
 }
+
+/** 一次打包能带上的内容：database 恒有，media/drive 视目录是否为空。 */
+export type BackupInclude = 'database' | 'media' | 'drive'
+
+export interface BackupEntry {
+  filename: string
+  size_bytes: number
+  created_at: string
+  includes: BackupInclude[]
+}
+
+export interface BackupOverview {
+  supported: boolean
+  root: string
+  keep: number
+  database: string
+  mysqldump: boolean
+  media_bytes: number
+  drive_bytes: number
+  items: BackupEntry[]
+}
+
+export interface BackupCreated {
+  filename: string
+  size_bytes: number
+  created_at: string
+  duration_ms: number
+  includes: BackupInclude[]
+  warnings: string[]
+}

@@ -395,5 +395,42 @@ class GateUpdate(BaseModel):
     enabled: bool
 
 
+# --- backups (one-click pack) ----------------------------------------------
+
+
+class BackupEntryOut(BaseModel):
+    filename: str
+    size_bytes: int
+    created_at: datetime
+    includes: list[str] = Field(default_factory=list)
+
+
+class BackupListOut(BaseModel):
+    supported: bool
+    root: str
+    keep: int
+    database: str
+    mysqldump: bool
+    media_bytes: int = 0
+    drive_bytes: int = 0
+    items: list[BackupEntryOut] = Field(default_factory=list)
+
+
+class BackupCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    include_media: bool = True
+    include_drive: bool = True
+
+
+class BackupCreatedOut(BaseModel):
+    filename: str
+    size_bytes: int
+    created_at: datetime
+    duration_ms: int
+    includes: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
 TokenResponse.model_rebuild()
 CommentOut.model_rebuild()

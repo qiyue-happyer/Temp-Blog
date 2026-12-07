@@ -5,6 +5,8 @@ import type {
   AboutContent,
   AdjacentPosts,
   ArchiveYear,
+  BackupCreated,
+  BackupOverview,
   Comment,
   CommentAdmin,
   CommentPayload,
@@ -174,6 +176,26 @@ export const tasksApi = {
   list: () => http.get<ScheduledTasks>('/admin/tasks').then((r) => r.data),
   toggle: (task: 'backup' | 'disk-check', enabled: boolean) =>
     http.put<ScheduledTasks>(`/admin/tasks/${task}`, null, { params: { enabled } }).then((r) => r.data),
+}
+
+/**
+ * 一键打包。``create`` 可能要跑几十秒（mysqldump + 压缩图片），
+ * 所以和网盘上传一样关掉全局 20s 超时；``downloadUrl`` 直接给 <a download>，
+ * 走浏览器的原生下载管理器，不必把整包读进内存。
+ */
+export const backupApi = {
+  list: () => http.get<BackupOverview>('/admin/backup').then((r) => r.data),
+  create: (options: { include_media?: boolean; include_drive?: boolean } = {}) =>
+    http
+      .post<BackupCreated>(
+        '/admin/backup',
+        { include_media: options.include_media ?? true, include_drive: options.include_drive ?? true },
+        { timeout: 0 },
+      )
+      .then((r) => r.data),
+  remove: (filename: string) =>
+    http.delete<void>(`/admin/backup/${encodeURIComponent(filename)}`).then((r) => r.data),
+  downloadUrl: (filename: string) => `/api/v1/admin/backup/${encodeURIComponent(filename)}`,
 }
 
 export interface DriveQuery {

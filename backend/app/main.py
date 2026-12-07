@@ -15,7 +15,20 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api.v1 import auth, comments, drive, feed, health, media, posts, search, site, tags, tasks
+from app.api.v1 import (
+    auth,
+    backup,
+    comments,
+    drive,
+    feed,
+    health,
+    media,
+    posts,
+    search,
+    site,
+    tags,
+    tasks,
+)
 from app.core.config import settings
 from app.core.logging import request_id_var, setup_logging
 from app.core.ratelimit import install_rate_limit
@@ -124,7 +137,7 @@ def create_app() -> FastAPI:
     install_rate_limit(app)
 
     api_prefix = "/api/v1"
-    for module in (auth, posts, tags, comments, media, site, search, health, feed, drive, tasks):
+    for module in (auth, posts, tags, comments, media, site, search, health, feed, drive, tasks, backup):
         app.include_router(module.router, prefix=api_prefix)
     # 网盘管理端点挂在 /api/v1/admin/drive，下载端点在上面的 router 里（公开可达）。
     app.include_router(drive.admin_router, prefix=api_prefix)
