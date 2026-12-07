@@ -4,6 +4,7 @@ import { http } from './http'
 import type {
   AboutContent,
   AdjacentPosts,
+  AnalyticsOverview,
   ArchiveYear,
   BackupCreated,
   BackupOverview,
@@ -176,6 +177,11 @@ export const tasksApi = {
   list: () => http.get<ScheduledTasks>('/admin/tasks').then((r) => r.data),
   toggle: (task: 'backup' | 'disk-check', enabled: boolean) =>
     http.put<ScheduledTasks>(`/admin/tasks/${task}`, null, { params: { enabled } }).then((r) => r.data),
+}
+
+/** 阅读统计：后台概览页的浏览量卡片与 30 天曲线。 */
+export const analyticsApi = {
+  overview: () => http.get<AnalyticsOverview>('/admin/analytics/overview').then((r) => r.data),
 }
 
 /**

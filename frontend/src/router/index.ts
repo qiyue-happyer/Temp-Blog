@@ -129,6 +129,12 @@ const adminRoutes: RouteRecordRaw[] = [
         meta: { title: '友链', requiresAuth: true },
       },
       {
+        path: 'analytics',
+        name: 'admin-analytics',
+        component: () => import('@/views/admin/AnalyticsView.vue'),
+        meta: { title: '统计', requiresAuth: true },
+      },
+      {
         path: 'backup',
         name: 'admin-backup',
         component: () => import('@/views/admin/BackupView.vue'),

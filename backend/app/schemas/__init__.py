@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -430,6 +430,34 @@ class BackupCreatedOut(BaseModel):
     duration_ms: int
     includes: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+
+
+# --- analytics -------------------------------------------------------------
+
+
+class DailyViewsOut(BaseModel):
+    day: date
+    views: int
+
+
+class TopPostOut(BaseModel):
+    id: int
+    title: str
+    slug: str
+    views: int
+
+
+class AnalyticsOverviewOut(BaseModel):
+    """阅读统计。``total_reads`` 是 posts.view_count 的合计（累计），
+    ``recent_views`` 只算最近 ``window_days`` 天，``series`` 已按天补零。"""
+
+    total_reads: int
+    total_views: int
+    recent_views: int
+    published_posts: int
+    window_days: int
+    series: list[DailyViewsOut] = Field(default_factory=list)
+    top_posts: list[TopPostOut] = Field(default_factory=list)
 
 
 TokenResponse.model_rebuild()

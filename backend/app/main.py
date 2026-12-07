@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.v1 import (
+    analytics,
     auth,
     backup,
     comments,
@@ -137,7 +138,7 @@ def create_app() -> FastAPI:
     install_rate_limit(app)
 
     api_prefix = "/api/v1"
-    for module in (auth, posts, tags, comments, media, site, search, health, feed, drive, tasks, backup):
+    for module in (auth, posts, tags, comments, media, site, search, health, feed, drive, tasks, backup, analytics):
         app.include_router(module.router, prefix=api_prefix)
     # 网盘管理端点挂在 /api/v1/admin/drive，下载端点在上面的 router 里（公开可达）。
     app.include_router(drive.admin_router, prefix=api_prefix)

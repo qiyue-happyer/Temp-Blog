@@ -300,3 +300,26 @@ export interface BackupCreated {
   includes: BackupInclude[]
   warnings: string[]
 }
+
+/** 阅读统计：series 已按天补零，直接喂给图表即可。 */
+export interface DailyViews {
+  day: string
+  views: number
+}
+
+export interface TopPost {
+  id: number
+  title: string
+  slug: string
+  views: number
+}
+
+export interface AnalyticsOverview {
+  total_reads: number
+  total_views: number
+  recent_views: number
+  published_posts: number
+  window_days: number
+  series: DailyViews[]
+  top_posts: TopPost[]
+}
