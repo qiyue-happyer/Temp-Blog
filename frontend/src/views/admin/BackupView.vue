@@ -169,7 +169,7 @@ onMounted(load)
           <h2>打包内容</h2>
           <span class="t-caption c-tertiary">{{ overview.keep }} 份滚动保留</span>
         </header>
-        <div class="admin-panel__body stack-3">
+        <div class="admin-panel__body stack stack-3">
           <p class="t-caption c-secondary">
             数据库每次都会打包（<code>{{ overview.database }}</code>），
             图片和网盘目录可以按需勾选。包内附 <code>manifest.json</code>（各表行数）
