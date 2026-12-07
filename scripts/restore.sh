@@ -42,7 +42,7 @@ while [[ $# -gt 0 ]]; do
         --files-to)  FILES_TO="$2"; shift 2 ;;
         --env)       ENV_FILE="$2"; shift 2 ;;
         --user)      FORCE_USER="$2"; shift 2 ;;
-        --password)  FORCE_PASS="$2"; shift 2 ;;
+        --password)  FORCE_PASS="$2"; FORCE_PASS_SET=1; shift 2 ;;
         -h|--help)   usage 0 ;;
         -*)          echo "未知参数：$1" >&2; usage 1 ;;
         *)           ARCHIVE="$1"; shift ;;
@@ -62,6 +62,7 @@ DB_URL="$(grep -E '^[[:space:]]*DATABASE_URL[[:space:]]*=' "$ENV_FILE" | head -1
 
 FORCE_USER=""
 FORCE_PASS=""
+FORCE_PASS_SET=0
 
 # mysql+asyncmy://user:pass@host:port/db?charset=utf8mb4
 parse_url() {
@@ -77,8 +78,9 @@ parse_url() {
 parse_url
 TARGET_DB="${INTO:-$DB_NAME}"
 # --user/--password 覆盖 .env 里的账号（换库恢复、或 .env 口令过期时用）
-[[ -n "$FORCE_USER" ]] && DB_USER="$FORCE_USER"
-[[ -n "$FORCE_PASS" ]] && DB_PASS="$FORCE_PASS"
+# 用 FORCE_PASS_SET 判断，这样 --password '' 也能显式表示「空口令」
+if [[ -n "$FORCE_USER" ]]; then DB_USER="$FORCE_USER"; fi
+if [[ "$FORCE_PASS_SET" -eq 1 ]]; then DB_PASS="$FORCE_PASS"; fi
 
 MYSQL=(mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" --default-character-set=utf8mb4)
 export MYSQL_PWD="$DB_PASS"
