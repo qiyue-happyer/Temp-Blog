@@ -86,14 +86,33 @@ async function confirmDelete(): Promise<void> {
   }
 }
 
-function download(item: BackupEntry): void {
-  // 直接交给浏览器：备份可能几十 MB，读进内存再拼 Blob 只会白占一遍。
-  const link = document.createElement('a')
-  link.href = backupApi.downloadUrl(item.filename)
-  link.download = item.filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
+const downloading = ref<string | null>(null)
+
+/**
+ * 备份走 axios 拿 Blob 再触发保存。
+ * access token 只存在内存里，`<a href="/api/v1/admin/backup/xxx">` 带不上
+ * Authorization 头，浏览器直接请求只会拿到 401，所以不能直链下载。
+ */
+async function download(item: BackupEntry): Promise<void> {
+  if (downloading.value) return
+  downloading.value = item.filename
+  try {
+    const blob = await backupApi.download(item.filename)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = item.filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    // 立刻 revoke 会让部分浏览器的下载中途断流，留一拍再释放。
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    toast.success(`已开始下载 ${item.filename}`)
+  } catch (error) {
+    toast.error(errorMessage(error, '下载失败'))
+  } finally {
+    downloading.value = null
+  }
 }
 
 function describeIncludes(includes: BackupInclude[]): string {
@@ -207,7 +226,14 @@ onMounted(load)
                 <td class="t-caption c-tertiary">{{ formatDateTime(item.created_at) }}</td>
                 <td>
                   <div class="backup-actions">
-                    <button class="link-btn" type="button" @click="download(item)">下载</button>
+                    <button
+                      class="link-btn"
+                      type="button"
+                      :disabled="downloading === item.filename"
+                      @click="download(item)"
+                    >
+                      {{ downloading === item.filename ? '下载中…' : '下载' }}
+                    </button>
                     <button class="link-btn link-btn--danger" type="button" @click="askDelete(item)">
                       删除
                     </button>

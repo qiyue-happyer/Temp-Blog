@@ -180,8 +180,10 @@ export const tasksApi = {
 
 /**
  * 一键打包。``create`` 可能要跑几十秒（mysqldump + 压缩图片），
- * 所以和网盘上传一样关掉全局 20s 超时；``downloadUrl`` 直接给 <a download>，
- * 走浏览器的原生下载管理器，不必把整包读进内存。
+ * 所以和网盘上传一样关掉全局 20s 超时。
+ *
+ * ``download`` 必须走 axios 拿 Blob：access token 只存在内存里，
+ * 用 <a href> 直链下载带不上 Authorization 头，只会拿到 401。
  */
 export const backupApi = {
   list: () => http.get<BackupOverview>('/admin/backup').then((r) => r.data),
@@ -193,9 +195,15 @@ export const backupApi = {
         { timeout: 0 },
       )
       .then((r) => r.data),
+  download: (filename: string) =>
+    http
+      .get<Blob>(`/admin/backup/${encodeURIComponent(filename)}`, {
+        responseType: 'blob',
+        timeout: 0,
+      })
+      .then((r) => r.data),
   remove: (filename: string) =>
     http.delete<void>(`/admin/backup/${encodeURIComponent(filename)}`).then((r) => r.data),
-  downloadUrl: (filename: string) => `/api/v1/admin/backup/${encodeURIComponent(filename)}`,
 }
 
 export interface DriveQuery {
