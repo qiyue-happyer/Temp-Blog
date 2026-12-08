@@ -115,6 +115,27 @@ function onRandom(post: PostListItem): void {
   void router.push(`/posts/${post.slug}`)
 }
 
+/**
+ * 喜欢数变化时同步卡片角标与首页统计条。
+ *
+ * 计数只在列表项上改一个字段，所以替换整项而不是原地改属性——
+ * 原地改不会触发依赖 `post` 的渲染，得靠 Vue 的深度侦听，不如换引用明确。
+ * 统计条的「次喜欢」是站点总数，跟着同一份增量走。
+ */
+function onLikeChange(post: PostListItem, likeCount: number): void {
+  const index = posts.value.findIndex((item) => item.id === post.id)
+  if (index === -1) return
+  const delta = likeCount - posts.value[index].like_count
+  if (delta === 0) return
+  posts.value[index] = { ...posts.value[index], like_count: likeCount }
+  if (overview.value) {
+    overview.value = {
+      ...overview.value,
+      total_likes: Math.max(0, overview.value.total_likes + delta),
+    }
+  }
+}
+
 function applySeo(): void {
   applyDocumentTitle()
   setMeta('description', site.config.description)
@@ -205,7 +226,7 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
           :total="total"
           @update:page="changePage"
         />
-        <PostActions :posts="posts" @random="onRandom" />
+        <PostActions :posts="posts" @random="onRandom" @like-change="onLikeChange" />
       </div>
     </section>
 

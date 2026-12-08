@@ -14,7 +14,17 @@ import { useToastStore } from '@/stores/toast'
  * 也就是读者刚看完的那篇。
  */
 const props = defineProps<{ posts: PostListItem[] }>()
-const emit = defineEmits<{ random: [post: PostListItem] }>()
+const emit = defineEmits<{
+  random: [post: PostListItem]
+  /**
+   * 喜欢数变了。
+   *
+   * 按钮自己维护一份计数是为了点下去立刻有反馈，但卡片封面上的 ♥ 角标和
+   * 首页统计条读的是列表里的 post 对象。不往上抛的话，同一次点击会让
+   * 「按钮说 1、角标还是空」并存，直到刷新页面才对上。
+   */
+  likeChange: [post: PostListItem, likeCount: number]
+}>()
 
 const toast = useToastStore()
 
@@ -50,13 +60,16 @@ async function toggleLike(): Promise<void> {
   const before = { liked: liked.value, count: likeCount.value }
   liked.value = !liked.value
   likeCount.value = Math.max(0, likeCount.value + (liked.value ? 1 : -1))
+  emit('likeChange', post, likeCount.value)
   try {
     const state = await postsApi.toggleLike(post.slug)
     liked.value = state.liked
     likeCount.value = state.like_count
+    emit('likeChange', post, state.like_count)
   } catch {
     liked.value = before.liked
     likeCount.value = before.count
+    emit('likeChange', post, before.count)
     toast.error('喜欢失败，请稍后再试')
   } finally {
     pending.value = false
