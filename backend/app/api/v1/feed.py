@@ -157,8 +157,9 @@ async def sitemap(request: Request, db: DbSession, user: OptionalUser) -> Respon
 
     body = [
         f"  <url><loc>{escape(base + path)}</loc></url>"
-        # /archive is owner-only, so it is deliberately absent from the sitemap.
-        for path in ("/", "/tags", "/about", "/links")
+        # 归档 2026-12-07 起对读者公开，所以它也该在 sitemap 里——
+        # 这是一份「收录这个站该收录什么」的清单，不是导航菜单。
+        for path in ("/", "/archive", "/tags", "/about", "/links")
     ]
     for post in posts:
         stamp = (post.updated_at or post.created_at).strftime("%Y-%m-%d")
