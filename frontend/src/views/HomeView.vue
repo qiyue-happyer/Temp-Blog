@@ -140,6 +140,16 @@ function applySeo(): void {
   applyDocumentTitle()
   setMeta('description', site.config.description)
   setMeta('keywords', site.config.keywords)
+  // 首页此前只有 description，分享到聊天窗口/社交平台会退化成无标题无图的裸链接。
+  setMeta('og:title', site.title, 'property')
+  setMeta('og:type', 'website', 'property')
+  setMeta('og:description', site.config.description, 'property')
+  setMeta('og:url', window.location.origin + '/', 'property')
+  const shareImage = site.config.default_og_image
+  if (shareImage) setMeta('og:image', shareImage, 'property')
+  setMeta('twitter:card', shareImage ? 'summary_large_image' : 'summary')
+  setMeta('twitter:title', site.title)
+  setMeta('twitter:description', site.config.description)
   setCanonical(window.location.origin + '/')
   setJsonLd('ld-website', {
     '@context': 'https://schema.org',

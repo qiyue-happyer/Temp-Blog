@@ -71,12 +71,15 @@ function applySeo(): void {
   setMeta('og:title', item.title, 'property')
   setMeta('og:type', 'article', 'property')
   setMeta('og:description', item.summary || stripHtml(item.content_html), 'property')
-  if (item.cover_url) setMeta('og:image', item.cover_url, 'property')
+  // 封面缺省时退回站点的默认分享图——后台「默认分享图」设置本来就在，
+  // 只是从没被读过，于是没封面的文章分享出去是一张空白卡片。
+  const shareImage = absoluteUrl(item.cover_url || site.config.default_og_image)
+  if (shareImage) setMeta('og:image', shareImage, 'property')
   setMeta('article:published_time', item.published_at ?? '', 'property')
-  setMeta('twitter:card', item.cover_url ? 'summary_large_image' : 'summary')
+  setMeta('twitter:card', shareImage ? 'summary_large_image' : 'summary')
   setMeta('twitter:title', item.title)
   setMeta('twitter:description', item.summary || stripHtml(item.content_html))
-  setMeta('twitter:image', item.cover_url ? absoluteUrl(item.cover_url) : '')
+  setMeta('twitter:image', shareImage)
   setCanonical(canonical.value)
   setJsonLd('ld-article', {
     '@context': 'https://schema.org',
@@ -87,7 +90,7 @@ function applySeo(): void {
     dateModified: item.updated_at,
     author: { '@type': 'Person', name: site.config.author || site.title },
     mainEntityOfPage: canonical.value,
-    image: item.cover_url ? [item.cover_url] : undefined,
+    image: shareImage ? [shareImage] : undefined,
   })
 }
 
