@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { ConfigProvider } from 'reka-ui'
 
@@ -7,6 +7,7 @@ import AppToast from '@/components/AppToast.vue'
 import CloudIcons from '@/components/CloudIcons.vue'
 import ReadingProgress from '@/components/ReadingProgress.vue'
 import SiteHeader from '@/components/SiteHeader.vue'
+import { isReadingPath } from '@/utils/surface'
 
 const route = useRoute()
 
@@ -15,7 +16,17 @@ const route = useRoute()
  * changes: the shell itself is mounted per view, and remounting the nav tore
  * down the active-tab pill mid-slide. Admin and login draw their own chrome.
  */
-const showSiteHeader = computed(() => route.path !== '/login' && !route.path.startsWith('/admin'))
+const showSiteHeader = computed(() => isReadingPath(route.path))
+
+/**
+ * `data-surface` scopes the Aurora layer (styles/aurora.css): the reading side
+ * gets the new glass look, admin and login keep the neutral chrome they were
+ * built with. It tracks the same condition as the header, so there is exactly
+ * one definition of "reading page".
+ */
+watchEffect(() => {
+  document.documentElement.dataset.surface = showSiteHeader.value ? 'reading' : 'admin'
+})
 
 /**
  * Reka ships English copy for the labels it puts on assistive tech itself.

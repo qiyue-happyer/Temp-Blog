@@ -7,7 +7,6 @@ import { errorMessage } from '@/api/http'
 import type { AdjacentPosts, Comment, PostDetail, PostListItem } from '@/api/types'
 import AppSkeleton from '@/components/AppSkeleton.vue'
 import CommentTree from '@/components/CommentTree.vue'
-import CoverPlaceholder from '@/components/CoverPlaceholder.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LikeButton from '@/components/LikeButton.vue'
 import MarkdownBody from '@/components/MarkdownBody.vue'
@@ -140,13 +139,6 @@ watch(slug, (value) => {
           :alt="post.title"
           fetchpriority="high"
           decoding="async"
-        />
-        <CoverPlaceholder
-          v-else
-          class="post-cover-ph"
-          :seed="post.slug"
-          :glyph="post.title"
-          radius="lg"
         />
       </header>
 

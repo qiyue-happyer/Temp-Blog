@@ -12,6 +12,8 @@ from app.core.deps import (
     OptionalUser,
     ReadAccess,
 )
+from app.core.net import client_ip
+from app.core.ratelimit import client_key, limiter
 from app.models.post import Post
 from app.schemas import (
     AdjacentPosts,
@@ -152,10 +154,7 @@ async def get_post(
 
     # Only count views for posts the public can actually reach.
     if post.status == "published" and post.deleted_at is None:
-        client_ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        if not client_ip and request.client:
-            client_ip = request.client.host
-        await svc.register_view(db, post, client_ip or "unknown", settings.secret_key)
+        await svc.register_view(db, post, client_ip(request), settings.secret_key)
     return _detail(post, admin=is_author)
 
 
@@ -178,10 +177,8 @@ async def toggle_like(
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="文章不存在")
 
-    client_ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    if not client_ip and request.client:
-        client_ip = request.client.host
-    ip = client_ip or "unknown"
+    limiter.hit(client_key(request, "like"), "60/minute", "操作过于频繁，请稍后再试")
+    ip = client_ip(request)
 
     if await likes.liked_by(db, post.id, svc.hash_ip(ip, settings.secret_key)):
         await likes.remove_like(db, post, ip, settings.secret_key)
@@ -200,10 +197,9 @@ async def get_like_state(
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="文章不存在")
 
-    client_ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    if not client_ip and request.client:
-        client_ip = request.client.host
-    liked = await likes.liked_by(db, post.id, svc.hash_ip(client_ip or "unknown", settings.secret_key))
+    liked = await likes.liked_by(
+        db, post.id, svc.hash_ip(client_ip(request), settings.secret_key)
+    )
     return LikeOut(liked=liked, like_count=post.like_count)
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import secrets
+import warnings
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +13,10 @@ from pathlib import Path
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.config import settings
+
+# 解码上限 40MP：更大的位图不是博客图片的合理尺寸，解码时会吃掉大量内存
+# （小文件、超大分辨率的「解压炸弹」式图片）。
+Image.MAX_IMAGE_PIXELS = 40_000_000
 
 THUMB_MAX = (480, 480)
 FULL_MAX = (2400, 2400)
@@ -58,10 +63,20 @@ def sniff_extension(head: bytes) -> str | None:
 
 def _open_image(data: bytes) -> Image.Image:
     try:
-        image = Image.open(io.BytesIO(data))
-        image.load()
-    except (UnidentifiedImageError, OSError, ValueError) as exc:
-        raise UnsupportedImage("文件不是有效的图片") from exc
+        with warnings.catch_warnings():
+            # 超过 MAX_IMAGE_PIXELS 时 PIL 默认只发 warning 继续解码（>2 倍才报错），
+            # 这里把 warning 也升级成错误，严格拒绝超大位图。
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            image = Image.open(io.BytesIO(data))
+            image.load()
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+    ) as exc:
+        raise UnsupportedImage("文件不是有效的图片或尺寸过大") from exc
     return image
 
 

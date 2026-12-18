@@ -194,6 +194,11 @@ export interface SiteConfig {
   social_links: SocialLink[]
   nav_links: NavLink[]
   theme: Record<string, unknown>
+  hero_title: string
+  hero_kicker: string
+  hero_lead: string
+  hero_cta_primary: string
+  hero_cta_secondary: string
   posts_per_page: number
   comments_enabled: boolean
   public: boolean

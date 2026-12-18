@@ -263,6 +263,19 @@ async def list_public_files(
     )
 
 
+# 只有这些类型允许 inline 打开。HTML / SVG / XML 等能执行脚本的文件一律强制
+# attachment，避免公开文件在同源下被浏览器当页面渲染（存储型 XSS）。
+_INLINE_SAFE_TYPES = {
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "image/bmp",
+    "image/avif",
+    "application/pdf",
+}
+
+
 @router.get("/{file_id}/{filename:path}", summary="下载文件")
 async def download_file(
     file_id: int,
@@ -295,13 +308,15 @@ async def download_file(
         await db.commit()
 
     media_type, _ = mimetypes.guess_type(item.filename)
+    effective_type = media_type or item.mime_type
+    allow_inline = inline and effective_type in _INLINE_SAFE_TYPES
     headers = {
-        "Content-Disposition": _content_disposition(item.filename, inline=inline),
+        "Content-Disposition": _content_disposition(item.filename, inline=allow_inline),
         # 私有文件不要让 CDN/代理缓存，公开文件可以。
         "Cache-Control": "public, max-age=3600" if item.is_public else "private, no-store",
     }
     return FileResponse(
         target,
-        media_type=media_type or item.mime_type,
+        media_type=effective_type,
         headers=headers,
     )

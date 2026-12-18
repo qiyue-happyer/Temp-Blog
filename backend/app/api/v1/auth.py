@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
@@ -27,6 +28,10 @@ logger = logging.getLogger("app.auth")
 
 MAX_FAILED = 5
 LOCK_MINUTES = 15
+
+# 用户名不存在时也拿它走一遍完整的 Argon2 校验：一份合法的哈希，耗时与真实
+# 用户一致，避免通过响应时间枚举账号（旧的手写假哈希格式不合法，会立即返回）。
+_DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
 
 
 def _set_auth_cookies(response: Response, access: str, refresh: str) -> None:
@@ -62,9 +67,9 @@ async def login(payload: LoginRequest, request: Request, response: Response, db:
     result = await db.execute(select(User).where(User.username == payload.username))
     user = result.scalar_one_or_none()
 
-    # Constant-ish work even for unknown users keeps timing uniform enough here.
+    # 未知用户也跑一遍同等开销的 Argon2 校验，避免用响应时间枚举用户名。
     if user is None:
-        verify_password(payload.password, "$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaA")
+        verify_password(payload.password, _DUMMY_HASH)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户名或密码错误")
 
     now = datetime.now()

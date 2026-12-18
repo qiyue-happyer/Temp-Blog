@@ -5,19 +5,16 @@ import { RouterLink, useRouter } from 'vue-router'
 import { driveApi, postsApi, siteApi } from '@/api'
 import { errorMessage } from '@/api/http'
 import type { DriveFile, PostListItem, SiteOverview } from '@/api/types'
+import DriveFileIcon from '@/components/DriveFileIcon.vue'
 import PageShell from '@/components/PageShell.vue'
 import Pagination from '@/components/Pagination.vue'
-import DriveFileIcon from '@/components/DriveFileIcon.vue'
-import PostCard from '@/components/PostCard.vue'
-import CloudSky from '@/components/CloudSky.vue'
-import HeroAvatar from '@/components/HeroAvatar.vue'
 import PostActions from '@/components/PostActions.vue'
-import SiteGlance from '@/components/SiteGlance.vue'
+import { IconArrowRight, IconClock, IconEye, IconHeart, IconPin } from '@/components/icons'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { useToastStore } from '@/stores/toast'
 import { applyDocumentTitle, setCanonical, setJsonLd, setMeta } from '@/utils/dom'
-import { formatBytes, fromNow } from '@/utils/format'
+import { formatBytes, formatDate, formatNumber, fromNow } from '@/utils/format'
 
 const site = useSiteStore()
 const auth = useAuthStore()
@@ -50,8 +47,49 @@ function pickGreeting(): string {
 }
 
 const eyebrow = computed(() => site.config.subtitle || site.title)
+
+/** 首屏文案都来自后台「设置 → 首页文案」；留空时回退到这里，页面不会开天窗。 */
+const DEFAULT_HERO_TITLE = '写代码，也写点\n有意思的东西。'
+const DEFAULT_HERO_LEAD = '这里记录关于代码、设计与生活的一些想法。'
+
+const heroKicker = computed(
+  () => site.config.hero_kicker?.trim() || `${greeting.value} · ${eyebrow.value}`,
+)
+const heroTitleLines = computed(() => {
+  const raw = (site.config.hero_title ?? '').replace(/\r/g, '').trim()
+  const lines = (raw || DEFAULT_HERO_TITLE)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return (lines.length ? lines : DEFAULT_HERO_TITLE.split('\n')).slice(0, 3)
+})
 const heroText = computed(
-  () => site.config.description || '这里记录关于代码、设计与生活的一些想法。',
+  () => site.config.hero_lead?.trim() || site.config.description || DEFAULT_HERO_LEAD,
+)
+const heroPrimaryLabel = computed(() => site.config.hero_cta_primary?.trim() || '开始阅读')
+const heroSecondaryLabel = computed(() => site.config.hero_cta_secondary?.trim() || '关于我')
+
+/** 列表行里的一小段元信息：阅读时长不足 1 分钟时给一句人话。 */
+function readingLabel(minutes: number): string {
+  return minutes > 0 ? `${minutes} 分钟` : '不到 1 分钟'
+}
+
+const topTags = computed(() => (overview.value?.tags ?? []).slice(0, 12))
+const recentMonths = computed(() => {
+  const months = overview.value?.months ?? []
+  return months.length >= 2 ? months.slice(0, 6) : []
+})
+const filesPreview = computed(() => files.value.slice(0, 6))
+
+/**
+ * 三块小卡只在有内容时才出现，绝不留一张写着「还没有……」的空卡片。
+ * 登录的站长即便文件还是空的，也保留一张带后台入口的小卡。
+ */
+const showFilesTile = computed(
+  () => filesPreview.value.length > 0 || (auth.isAuthenticated && !filesLoading.value),
+)
+const hasBento = computed(
+  () => topTags.value.length > 0 || recentMonths.value.length > 0 || showFilesTile.value,
 )
 
 async function loadPosts(target = 1): Promise<void> {
@@ -69,10 +107,7 @@ async function loadPosts(target = 1): Promise<void> {
   }
 }
 
-/**
- * 公开资源 = 站长在网盘里打开了「对外开放」的文件。
- * 桌面是 4 列网格，取 8 个正好铺两行；再多就留给网盘页。
- */
+/** 公开资源 = 站长在网盘里打开了「对外开放」的文件。 */
 async function loadFiles(): Promise<void> {
   filesLoading.value = true
   try {
@@ -160,6 +195,15 @@ function applySeo(): void {
   })
 }
 
+function scrollToPosts(): void {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const target = document.getElementById('recent-posts') ?? document.querySelector('.au-bento')
+  target?.scrollIntoView({
+    behavior: reduced ? 'auto' : 'smooth',
+    block: 'start',
+  })
+}
+
 onMounted(async () => {
   greeting.value = pickGreeting()
   applySeo()
@@ -171,61 +215,80 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
 
 <template>
   <PageShell bleed>
-    <section class="hero cs-hero">
-      <CloudSky variant="hero" />
-      <div class="shell shell--content hero__inner">
-        <div class="hero__copy">
-          <p class="hero__eyebrow t-caption">
-            <svg class="cs-ic cs-ic--sm" aria-hidden="true"><use href="#cs-i-cloud" /></svg>
-            {{ eyebrow }}
-          </p>
-          <h1 class="hero__title">
-            写代码，也写点<br /><span>有意思的东西。</span>
-          </h1>
-          <p class="hero__lead t-body">{{ heroText }}</p>
+    <section class="au-hero">
+      <div class="shell shell--content">
+        <p class="au-kicker">{{ heroKicker }}</p>
+        <h1 class="au-hero__title">
+          <template v-for="(line, index) in heroTitleLines" :key="index">{{ line }}<br v-if="index < heroTitleLines.length - 1" /></template>
+        </h1>
+        <p class="au-hero__lead">{{ heroText }}</p>
+        <div class="au-hero__actions">
+          <button class="au-btn au-btn--primary" type="button" @click="scrollToPosts">
+            {{ heroPrimaryLabel }}
+            <IconArrowRight :size="16" :stroke="1.8" />
+          </button>
+          <RouterLink to="/about" class="au-btn au-btn--ghost">{{ heroSecondaryLabel }}</RouterLink>
         </div>
-        <HeroAvatar />
       </div>
     </section>
 
-    <!--
-      信息条 + 标签云/时间线紧贴在 hero 下方：读者落地第一眼除了标题，
-      还应该知道这个站写了多少、写了多久、别人在读什么。
-    -->
-    <SiteGlance :overview="overview" />
-
-    <section class="section section--posts">
+    <section id="recent-posts" class="au-section">
       <div class="shell shell--content">
-        <header class="section-head">
-          <h2 class="t-title-2">最近文章</h2>
-          <span class="t-caption c-tertiary">共 {{ total }} 篇</span>
+        <header class="au-sec-head">
+          <h2>最近文章</h2>
+          <span v-if="!loading && total">{{ total }} 篇</span>
         </header>
-        <div class="card-grid">
-          <template v-if="loading">
-            <div v-for="index in 4" :key="`post-skeleton-${index}`" class="card card-skeleton">
-              <div class="skeleton card-skeleton__thumb" />
-              <div class="card-skeleton__body">
-                <div class="skeleton" style="height: 18px; width: 62%" />
-                <div class="skeleton" style="height: 13px; width: 92%" />
-                <div class="skeleton" style="height: 13px; width: 46%" />
-              </div>
-            </div>
-          </template>
-          <template v-else>
-            <PostCard
-              v-for="post in posts"
-              :key="post.id"
-              :post="post"
-              tile
-              :show-summary="false"
-              :author-name="site.config.author"
-              :author-avatar="site.config.avatar"
-              class="reveal"
-            />
-          </template>
+
+        <div v-if="loading" class="au-feed au-feed--skeleton" aria-hidden="true">
+          <div v-for="index in 4" :key="`feed-skeleton-${index}`" class="au-skel">
+            <div class="skeleton au-skel__title" />
+            <div class="skeleton au-skel__line" />
+            <div class="skeleton au-skel__meta" />
+          </div>
         </div>
 
-        <div v-if="!loading && !posts.length" class="empty-state">
+        <ol v-else-if="posts.length" class="au-feed">
+          <li v-for="(post, index) in posts" :key="post.id" class="reveal">
+            <RouterLink
+              class="au-item"
+              :class="{ 'au-item--lead': page === 1 && index === 0 }"
+              :to="`/posts/${post.slug}`"
+            >
+              <span class="au-item__main">
+                <span class="au-item__title">{{ post.title }}</span>
+                <span v-if="post.summary" class="au-item__summary">{{ post.summary }}</span>
+                <span class="au-item__meta">
+                  <span v-if="post.is_pinned" class="au-flag au-flag--brand">
+                    <IconPin :size="12" :stroke="1.7" />置顶
+                  </span>
+                  <span v-for="tag in post.tags.slice(0, 3)" :key="tag.id" class="au-flag">#{{ tag.name }}</span>
+                  <span class="au-meta-item"><IconClock :size="14" />{{ readingLabel(post.reading_min) }}</span>
+                  <span v-if="post.view_count > 0" class="au-meta-item">
+                    <IconEye :size="14" />{{ formatNumber(post.view_count) }}
+                  </span>
+                  <span v-if="post.like_count > 0" class="au-meta-item">
+                    <IconHeart :size="14" />{{ formatNumber(post.like_count) }}
+                  </span>
+                  <time v-if="post.published_at" class="au-meta-item" :datetime="post.published_at">
+                    {{ formatDate(post.published_at) }}
+                  </time>
+                </span>
+              </span>
+              <span v-if="post.cover_url" class="au-item__thumb">
+                <img
+                  :src="post.cover_url"
+                  alt=""
+                  width="320"
+                  height="200"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
+            </RouterLink>
+          </li>
+        </ol>
+
+        <div v-else class="empty-state">
           <p class="empty-state__title">还没有发布任何文章</p>
         </div>
 
@@ -236,277 +299,116 @@ watch(() => site.config.posts_per_page, () => void loadPosts(1))
           :total="total"
           @update:page="changePage"
         />
-        <PostActions :posts="posts" @random="onRandom" @like-change="onLikeChange" />
+        <PostActions v-if="posts.length" :posts="posts" @random="onRandom" @like-change="onLikeChange" />
       </div>
     </section>
 
-    <!--
-      公开资源是首页第二块内容，即使一个都没开放也保留版位——首页的
-      结构不该因为数据空了就少一节；空态只给站长一句「去网盘开放几个」，
-      路人看到的是干净的「还没有公开的资源」。
-    -->
-    <section class="section section--resources">
-      <div class="shell shell--content">
-        <header class="section-head">
-          <h2 class="t-title-2">公开资源</h2>
-          <span class="t-caption c-tertiary">
-            {{ files.length ? `共 ${fileTotal} 个文件，可直接下载` : '站长开放的文件会出现在这里' }}
-          </span>
+    <section v-if="hasBento" class="shell shell--content au-bento">
+      <section v-if="topTags.length" class="au-tile">
+        <header class="au-tile__head">
+          <h3>标签</h3>
+          <RouterLink to="/tags" class="au-tile__more">全部 →</RouterLink>
         </header>
-
-        <div class="card-grid">
-          <template v-if="filesLoading">
-            <div v-for="index in 4" :key="`file-skeleton-${index}`" class="card card-skeleton">
-              <div class="skeleton card-skeleton__thumb" />
-              <div class="card-skeleton__body">
-                <div class="skeleton" style="height: 18px; width: 62%" />
-                <div class="skeleton" style="height: 13px; width: 92%" />
-                <div class="skeleton" style="height: 13px; width: 46%" />
-              </div>
-            </div>
-          </template>
-          <template v-else>
-            <div
-              v-for="file in files"
-              :key="file.id"
-              class="card file-card reveal"
-            >
-              <span class="file-card__media">
-                <img
-                  v-if="file.is_image"
-                  class="file-card__image"
-                  :src="previewUrl(file)"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-                <DriveFileIcon v-else fill :ext="file.ext" :mime="file.mime_type" />
-              </span>
-              <span class="file-card__body">
-                <span class="file-card__name">{{ file.filename }}</span>
-                <span class="file-card__meta t-caption c-tertiary">
-                  {{ formatBytes(file.size_bytes) }} · {{ fromNow(file.created_at) }}
-                  <template v-if="file.download_count"> · {{ file.download_count }} 次下载</template>
-                </span>
-                <!--
-                  下载只由这个按钮触发：卡片本身不再是链接，免得路人随手
-                  点一下标题就把文件拉了下来。接口默认 Content-Disposition:
-                  attachment，并自己累加下载次数。
-                -->
-                <a class="btn btn--xs file-card__download" :href="file.url" :download="file.filename">
-                  下载
-                </a>
-              </span>
-            </div>
-          </template>
-        </div>
-
-        <div v-if="!filesLoading && !files.length" class="empty-state">
-          <p class="empty-state__title">还没有公开的资源</p>
-          <RouterLink v-if="auth.isAuthenticated" to="/admin/drive" class="btn btn--ghost">
-            去网盘开放几个 →
+        <div class="au-tagcloud">
+          <RouterLink
+            v-for="tag in topTags"
+            :key="tag.id"
+            :to="`/tags/${tag.slug}`"
+            class="au-tag"
+          >
+            {{ tag.name }}<span>{{ tag.post_count ?? 0 }}</span>
           </RouterLink>
         </div>
-      </div>
+      </section>
+
+      <section v-if="recentMonths.length" class="au-tile">
+        <header class="au-tile__head">
+          <h3>时间线</h3>
+          <RouterLink to="/archive" class="au-tile__more">归档 →</RouterLink>
+        </header>
+        <div class="au-tl">
+          <RouterLink
+            v-for="item in recentMonths"
+            :key="`${item.year}-${item.month}`"
+            to="/archive"
+            class="au-tl__row"
+          >
+            <span>{{ item.year }} 年 {{ item.month }} 月</span>
+            <span>{{ item.count }} 篇</span>
+          </RouterLink>
+        </div>
+      </section>
+
+      <section v-if="showFilesTile" class="au-tile">
+        <header class="au-tile__head">
+          <h3>公开资源</h3>
+          <span v-if="filesPreview.length" class="au-tile__more">{{ fileTotal }} 个文件</span>
+          <RouterLink v-else to="/admin/drive" class="au-tile__more">去后台开放 →</RouterLink>
+        </header>
+        <div v-if="filesPreview.length">
+          <div v-for="file in filesPreview" :key="file.id" class="au-file">
+            <span class="au-file__icon">
+              <img
+                v-if="file.is_image"
+                :src="previewUrl(file)"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <DriveFileIcon v-else :ext="file.ext" :mime="file.mime_type" :size="20" />
+            </span>
+            <span class="au-file__body">
+              <span class="au-file__name">{{ file.filename }}</span>
+              <span class="au-file__meta">
+                {{ formatBytes(file.size_bytes) }} · {{ fromNow(file.created_at) }}
+              </span>
+            </span>
+            <!--
+              下载只由这个按钮触发：卡片本身不是链接，免得路人随手点一下
+              标题就把文件拉了下来。接口默认 Content-Disposition: attachment，
+              并自己累加下载次数。
+            -->
+            <a class="au-file__dl" :href="file.url" :download="file.filename">下载</a>
+          </div>
+        </div>
+        <p v-else class="au-tile__empty">在后台网盘里打开「对外开放」的文件会出现在这里。</p>
+      </section>
     </section>
   </PageShell>
 </template>
 
 <style scoped>
-.hero {
-  position: relative;
-  /* 云景框景：天空由内联 SVG 绘制，跟随主题 */
-  background: var(--cs-sky);
-  min-height: 40vh;
-  display: grid;
-  place-items: center;
-  padding: var(--s-7) var(--s-3) var(--s-6);
-  overflow: hidden;
-}
-.hero :deep(.cs-sky-art) {
-  z-index: 0;
-}
-.hero__inner {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr 190px;
-  gap: 28px;
-  align-items: center;
-  text-align: left;
-}
-.hero__eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: var(--cs-blurple);
-}
-.hero__title {
-  font-family: var(--font-display);
-  font-size: clamp(36px, 5.4vw, 62px);
-  line-height: 1.18;
-  letter-spacing: -0.04em;
-  font-weight: 800;
-  margin: 16px 0 20px;
-  text-wrap: balance;
-}
-.hero__title span {
-  color: var(--cs-blurple);
-}
-.hero__lead {
-  max-width: 33em;
-  color: var(--cs-ink2);
-  text-wrap: pretty;
-}
-@media (max-width: 760px) {
-  .hero__inner {
-    grid-template-columns: 1fr;
-    text-align: center;
-  }
-  .hero__eyebrow {
-    justify-content: center;
-  }
-}
-
-/* ============ 卡片网格 ============ */
-
-/* 首页的两块内容（最近文章 / 公开资源）用同一套「学习通式竖排卡片」：
-   封面顶天立地，标题与信息行排在封面下方，卡片之间横向并排成网格。
-   竖排比横条更像一个可扫读的画廊：一眼能比出封面与标题。 */
-.card-grid {
-  display: grid;
-  /* 每列约 268px：1140px 版心正好排下 4 列，与学习通的四列课程卡一致；
-     卡片多了会自动折行，窄屏退回两列 / 一列。 */
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--s-3);
-  align-items: stretch;
-}
-
-@media (max-width: 1023px) {
-  .card-grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .card-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s-2);
-  margin-bottom: var(--s-3);
-}
-
-.section--resources {
-  padding-top: 0;
-}
-
-/* 信息条已经替「最近文章」挡掉了 hero 与列表之间的空白，
-   这里收一半内边距，免得两段留白叠在一起。 */
-.section--posts {
-  padding-top: var(--s-6);
-}
-
-/* ============ 资源卡 ============ */
-
-/* 资源卡与文章卡同构：封面位在上，文件名与信息在下，
-   下载按钮跟在信息后面——竖排才放得下按钮而不显拥挤。 */
-.file-card {
+.au-skel {
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
-  padding: 0;
-  color: inherit;
-  text-decoration: none;
-  overflow: hidden;
+  gap: 10px;
+  padding: 20px 24px;
+  border-top: 1px solid var(--au-line);
 }
-/* 资源卡不做 hover 效果：它本身不是链接（只有「下载」按钮是），
-   浮起来会让人以为整张卡能点。这里只把阴影压回常态，
-   不写 transform —— 免得盖掉 .reveal 的入场动画。 */
-.file-card:hover {
-  box-shadow: var(--shadow-card);
-  color: inherit;
+.au-skel:first-child {
+  border-top: 0;
 }
-.file-card__media {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: var(--c-bg-alt);
-  overflow: hidden;
+.au-skel .skeleton {
+  border-radius: 4px;
 }
-.file-card__image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.au-skel__title {
+  height: 20px;
+  width: 42%;
 }
-.file-card__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px 14px;
+.au-skel__line {
+  height: 14px;
+  width: 86%;
 }
-.file-card__name {
-  font-size: 15px;
-  line-height: 1.35;
-  font-weight: 700;
-  /* 长文件名不撑破网格：两行截断 */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
+.au-skel__meta {
+  height: 12px;
+  width: 30%;
 }
-.file-card__meta {
-  margin-top: auto;
-}
-/* 下载按钮跟在信息下面，永远不换行。 */
-.file-card__download {
-  align-self: flex-start;
-  margin-top: 2px;
-}
-
-/* ============ 骨架屏 ============ */
-
-.card-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding: 0;
-  overflow: hidden;
-}
-.card-skeleton__thumb {
-  flex: 0 0 auto;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 0;
-}
-.card-skeleton__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px 14px;
-}
-
-@media (max-width: 734px) {
-  .hero {
-    min-height: 44vh;
-    padding: 60px var(--s-3);
+@media (max-width: 640px) {
+  .au-skel {
+    padding: 16px;
   }
-  .hero__title {
-    font-size: var(--fs-title-1);
+  .au-skel__title {
+    width: 72%;
   }
 }
 </style>

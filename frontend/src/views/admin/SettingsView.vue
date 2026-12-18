@@ -19,6 +19,7 @@ const auth = useAuthStore()
 
 const SECTIONS = [
   { id: 'general', label: '站点信息' },
+  { id: 'hero', label: '首页文案' },
   { id: 'nav', label: '导航与社交' },
   { id: 'about', label: '关于页' },
   { id: 'account', label: '账号安全' },
@@ -47,6 +48,11 @@ const form = reactive<SiteConfig>({
   social_links: [],
   nav_links: [],
   theme: {},
+  hero_title: '',
+  hero_kicker: '',
+  hero_lead: '',
+  hero_cta_primary: '',
+  hero_cta_secondary: '',
   posts_per_page: 8,
   comments_enabled: true,
   public: false,
@@ -217,6 +223,11 @@ async function save(): Promise<void> {
       social_links: form.social_links,
       nav_links: form.nav_links,
       theme: form.theme,
+      hero_title: form.hero_title,
+      hero_kicker: form.hero_kicker,
+      hero_lead: form.hero_lead,
+      hero_cta_primary: form.hero_cta_primary,
+      hero_cta_secondary: form.hero_cta_secondary,
       posts_per_page: Number(form.posts_per_page) || 8,
       comments_enabled: form.comments_enabled,
     }
@@ -385,6 +396,70 @@ onMounted(() => {
               <AppCheckbox
                 v-model="form.comments_enabled"
                 label="开启文章评论"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section id="settings-hero" class="admin-panel">
+          <header class="admin-panel__head">
+            <h2>首页文案</h2>
+            <span class="t-caption c-tertiary">首屏的标题、眉题、导语和按钮文字都在这里改</span>
+          </header>
+          <div class="admin-panel__body form-grid">
+            <div class="field form-grid__full">
+              <label class="field__label" for="cfg-hero-title">首屏大标题（回车换行，最多三行）</label>
+              <textarea
+                id="cfg-hero-title"
+                v-model="form.hero_title"
+                class="textarea"
+                rows="2"
+                maxlength="200"
+                placeholder="写代码，也写点&#10;有意思的东西。"
+              />
+            </div>
+            <div class="field form-grid__full">
+              <label class="field__label" for="cfg-hero-kicker">首屏眉题（留空则显示「问候语 · 副标题」）</label>
+              <input
+                id="cfg-hero-kicker"
+                v-model="form.hero_kicker"
+                class="input"
+                type="text"
+                maxlength="80"
+                placeholder="晚上好 · 一个安静的角落"
+              />
+            </div>
+            <div class="field form-grid__full">
+              <label class="field__label" for="cfg-hero-lead">首屏导语（留空则使用站点描述）</label>
+              <textarea
+                id="cfg-hero-lead"
+                v-model="form.hero_lead"
+                class="textarea"
+                rows="2"
+                maxlength="300"
+                placeholder="这里记录关于代码、设计与生活的一些想法。"
+              />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-hero-cta-primary">主按钮文字</label>
+              <input
+                id="cfg-hero-cta-primary"
+                v-model="form.hero_cta_primary"
+                class="input"
+                type="text"
+                maxlength="20"
+                placeholder="开始阅读"
+              />
+            </div>
+            <div class="field">
+              <label class="field__label" for="cfg-hero-cta-secondary">次按钮文字</label>
+              <input
+                id="cfg-hero-cta-secondary"
+                v-model="form.hero_cta_secondary"
+                class="input"
+                type="text"
+                maxlength="20"
+                placeholder="关于我"
               />
             </div>
           </div>

@@ -2,7 +2,7 @@
 import { RouterLink } from 'vue-router'
 
 import type { PostListItem } from '@/api/types'
-import CoverPlaceholder from './CoverPlaceholder.vue'
+import { IconPin } from './icons'
 import PostMeta from './PostMeta.vue'
 import TagPill from './TagPill.vue'
 
@@ -35,21 +35,17 @@ withDefaults(
           class="post-card__row-img"
           :src="post.cover_url"
           alt=""
+          width="320"
+          height="180"
           loading="lazy"
           decoding="async"
         />
       </span>
-      <CoverPlaceholder
-        v-else
-        class="post-card__row-thumb"
-        :seed="post.slug"
-        :glyph="post.title"
-        radius="sm"
-        :ratio="dense ? '16 / 9' : '1 / 1'"
-      />
       <span class="post-card__row-body">
         <span class="post-card__row-head">
-          <span v-if="post.is_pinned" class="post-card__row-pin" title="置顶">📌</span>
+          <span v-if="post.is_pinned" class="post-card__row-pin" title="置顶">
+            <IconPin :size="14" /><span class="sr-only">置顶</span>
+          </span>
           <h2 class="post-card__row-title">{{ post.title }}</h2>
         </span>
         <span v-if="showSummary && post.summary" class="post-card__row-summary">{{ post.summary }}</span>
@@ -129,6 +125,8 @@ withDefaults(
 
 .post-card__row-pin {
   flex: 0 0 auto;
+  display: inline-flex;
+  color: var(--c-accent);
 }
 
 .post-card__row-title {

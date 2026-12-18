@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import type { PostListItem } from '@/api/types'
 import { formatDate, formatNumber } from '@/utils/format'
-import CoverPlaceholder from './CoverPlaceholder.vue'
+import { IconEye, IconHeart, IconPin } from './icons'
 import PostMeta from './PostMeta.vue'
 import TagPill from './TagPill.vue'
 
@@ -12,12 +12,9 @@ const props = withDefaults(
   defineProps<{
     post: PostListItem
     compact?: boolean
-    /**
-     * 学习通式竖排卡片：封面顶天立地，标题与信息行排在封面下方。
-     * 首页的「最近文章」用它，卡片之间横向并排成网格。
-     */
+    /** 竖排卡片：封面只在有真实封面图时才出现，没有封面就用纯文字排版。 */
     tile?: boolean
-    /** 卡片上是否显示摘要；首页不显示——简介留到详情页再展开。 */
+    /** 卡片上是否显示摘要。 */
     showSummary?: boolean
     /** 信息行左侧的作者署名（来自站点配置）。 */
     authorName?: string
@@ -48,32 +45,25 @@ const readingBadge = computed(() =>
     -->
     <RouterLink class="post-card__link" :to="`/posts/${post.slug}`">
       <!--
-        学习通式封面：整块版面贴在卡片顶部，观看数与时长像角标一样压在
-        封面下缘。封面位由 CoverPlaceholder 兜底，卡片高度不会塌。
+        封面只在有真图时渲染：以前缺图会拿一块大渐变占位图兜底，面积一大
+        反而像素材没加载出来。没有封面就用纯排版，卡片高度由文字撑住。
       -->
-      <span v-if="tile" class="post-card__cover-wrap">
+      <span v-if="tile && post.cover_url" class="post-card__cover-wrap">
         <img
-          v-if="post.cover_url"
           class="post-card__cover"
           :src="post.cover_url"
           alt=""
+          width="640"
+          height="360"
           loading="lazy"
           decoding="async"
         />
-        <CoverPlaceholder
-          v-else
-          class="post-card__cover-ph"
-          :seed="post.slug"
-          :glyph="post.title"
-          radius="sm"
-        />
-        <!-- 左角标是一组：阅读数与喜欢数并排，宽度随数字自然伸缩。 -->
         <span v-if="post.view_count || post.like_count > 0" class="post-card__badges">
           <span v-if="post.view_count" class="post-card__badge">
-            <span aria-hidden="true">👁</span>{{ formatNumber(post.view_count) }}
+            <IconEye :size="12" :stroke="1.7" />{{ formatNumber(post.view_count) }}
           </span>
           <span v-if="post.like_count > 0" class="post-card__badge">
-            <span aria-hidden="true">♥</span>{{ formatNumber(post.like_count) }}
+            <IconHeart :size="12" :stroke="1.7" />{{ formatNumber(post.like_count) }}
           </span>
         </span>
         <span class="post-card__badge post-card__badge--right">{{ readingBadge }}</span>
@@ -83,23 +73,26 @@ const readingBadge = computed(() =>
         class="post-card__cover"
         :src="post.cover_url"
         alt=""
+        width="640"
+        height="360"
         loading="lazy"
         decoding="async"
       />
-      <CoverPlaceholder
-        v-else-if="!compact"
-        class="post-card__cover-ph"
-        :seed="post.slug"
-        :glyph="post.title"
-        radius="sm"
-      />
       <h2 class="post-card__title">
-        <span v-if="post.is_pinned" aria-label="置顶" title="置顶">📌 </span>{{ post.title }}
+        <span v-if="post.is_pinned" class="post-card__pin" title="置顶">
+          <IconPin :size="14" /><span class="sr-only">置顶</span>
+        </span>{{ post.title }}
       </h2>
       <p v-if="showSummary && post.summary" class="post-card__summary">{{ post.summary }}</p>
     </RouterLink>
+    <!--
+      标签单独占一行：窄卡片里和署名、日期挤在同一行时，标签会被压成竖排
+      单字，还会在卡片右缘被裁掉一半。
+    -->
+    <span v-if="tile && post.tags.length" class="post-card__tags">
+      <TagPill v-for="tag in post.tags.slice(0, 2)" :key="tag.id" :tag="tag" />
+    </span>
     <div class="post-card__foot">
-      <!-- 学习通的信息行：头像 + 署名 + 日期 -->
       <template v-if="tile">
         <span v-if="authorName" class="post-card__author">
           <img
@@ -115,9 +108,6 @@ const readingBadge = computed(() =>
         <time v-if="post.published_at" class="post-card__date" :datetime="post.published_at">
           {{ formatDate(post.published_at) }}
         </time>
-        <span v-if="post.tags.length" class="post-card__tags">
-          <TagPill v-for="tag in post.tags.slice(0, 2)" :key="tag.id" :tag="tag" />
-        </span>
       </template>
       <template v-else>
         <PostMeta
@@ -147,7 +137,15 @@ const readingBadge = computed(() =>
   color: inherit;
 }
 
-/* ============ 学习通式竖排卡片 ============ */
+.post-card__pin {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--c-accent);
+}
+
+/* ============ 竖排卡片 ============ */
 
 .post-card--tile {
   display: flex;
@@ -166,22 +164,16 @@ const readingBadge = computed(() =>
 }
 
 /* 封面在竖排卡片里贴边：圆角交给卡片自己裁，不留内边距 */
-.post-card--tile .post-card__cover,
-.post-card--tile .post-card__cover-ph {
+.post-card--tile .post-card__cover {
   margin-bottom: 0;
   border-radius: 0;
   aspect-ratio: 16 / 9;
 }
 
-/* 水印字按封面宽度缩放（占位符内部用 cqw，需要一个容器上下文） */
-.post-card--tile .post-card__cover-ph {
-  container-type: inline-size;
-}
-
 .post-card--tile .post-card__title {
-  margin: 12px 14px 0;
-  font-size: 17px;
-  line-height: 1.4;
+  margin: 16px 16px 0;
+  font-size: 16px;
+  line-height: 1.45;
   /* 两行截断：卡片高度才是稳定的 */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -190,9 +182,9 @@ const readingBadge = computed(() =>
 }
 
 .post-card--tile .post-card__summary {
-  margin: 6px 14px 0;
-  font-size: 13px;
-  line-height: 1.5;
+  margin: 8px 16px 0;
+  font-size: 14px;
+  line-height: 1.55;
   -webkit-line-clamp: 2;
 }
 
@@ -202,14 +194,14 @@ const readingBadge = computed(() =>
   align-items: center;
   gap: 8px;
   margin-top: auto;
-  padding: 12px 14px 14px;
+  padding: 16px;
   min-width: 0;
 }
 
 .post-card__author {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   flex: 0 1 auto;
 }
@@ -235,24 +227,23 @@ const readingBadge = computed(() =>
   color: var(--c-ink-muted);
   white-space: nowrap;
   flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .post-card__tags {
   display: flex;
-  gap: 4px;
-  margin-left: auto;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 16px 0;
 }
 
-/* 封面下缘的角标：观看数 / 喜欢数 / 时长。
-   左侧是阅读与喜欢的一组（.post-card__badges 负责定位与间距），
-   右侧是时长，单独绝对定位。 */
+/* 封面下缘的角标：观看数 / 喜欢数 / 时长。 */
 .post-card__badges {
   position: absolute;
   left: 8px;
   bottom: 8px;
   display: inline-flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .post-card__badge {
@@ -263,7 +254,7 @@ const readingBadge = computed(() =>
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   font-size: 12px;

@@ -7,7 +7,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -32,7 +32,7 @@ from app.api.v1 import (
 )
 from app.core.config import settings
 from app.core.logging import request_id_var, setup_logging
-from app.core.ratelimit import install_rate_limit
+from app.core.ratelimit import client_key, install_rate_limit, limiter
 from app.services.gate import GateService
 from app.services.markdown import pygments_css
 
@@ -73,6 +73,16 @@ async def lifespan(app: FastAPI):
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        # /api/ 的全局兜底限流：按真实客户端 IP 计桶，静态资源与字体不受影响。
+        if request.url.path.startswith("/api/"):
+            try:
+                limiter.hit(client_key(request, "api"), settings.api_rate_limit, "请求过于频繁，请稍后再试")
+            except HTTPException as exc:
+                return JSONResponse(
+                    status_code=exc.status_code,
+                    content={"detail": exc.detail, "request_id": None},
+                    headers=exc.headers,
+                )
         rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
         token = request_id_var.set(rid)
         started = time.perf_counter()
@@ -104,6 +114,22 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault(
             "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
+        )
+        # 前端产物全部同源（脚本/字体/接口）；样式允许内联是因为 Vue 的 style 绑定
+        # 与 Pygments 主题都写成行内 style。图片放行 https/http 以兼容外链封面。
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob: https: http:; "
+            "font-src 'self'; "
+            "connect-src 'self'; "
+            "media-src 'self'; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
+            "frame-ancestors 'self'",
         )
         return response
 

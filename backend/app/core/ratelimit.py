@@ -1,18 +1,17 @@
-"""In-process rate limiting (plan §5.1: slowapi, memory backed, single node).
+"""In-process rate limiting (plan §5.1: memory backed, single node).
 
-Two independent layers live here:
+Layers that actually run:
 
-* :class:`SlidingWindowLimiter` - a tiny dependency-free sliding window used for
-  the security-sensitive endpoints (login / comment submission). It is applied
-  by hand inside the routes rather than through middleware, so that the client
-  key can be derived *after* the body has been parsed.
-* ``slowapi`` wired onto the ASGI app as the global backstop for everything else
-  (limiter instance is created in :func:`install_rate_limit` and exposed on
-  ``request.app.state.limiter``).
+* :class:`SlidingWindowLimiter` - a tiny dependency-free sliding window. The
+  security-sensitive routes call it by hand (login / comment / like), and the
+  request middleware uses the same limiter as a coarse ``/api/`` backstop
+  (``settings.api_rate_limit``).
+* ``slowapi`` is still installed for routes that opt in with ``@limiter.limit``;
+  its ``default_limits`` are NOT enforced without ``SlowAPIMiddleware``, so the
+  global backstop lives in the middleware above instead.
 
-Both are intentionally in-memory: the plan explicitly says a single node does
-not need Redis. Restarting the process resets the counters, which is acceptable
-because the persistent login lockout lives in ``users.locked_until``.
+All of it is in-memory on purpose: a single node does not need Redis, and the
+persistent login lockout lives in ``users.locked_until``.
 """
 
 from __future__ import annotations
@@ -24,18 +23,12 @@ from threading import Lock
 from fastapi import HTTPException, Request, status
 
 from app.core.config import settings
+from app.core.net import client_ip
 
 
 def client_key(request: Request, scope: str) -> str:
-    """Stable bucket key: real client IP when behind a proxy, else peer IP."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        ip = forwarded.split(",")[0].strip()
-    elif request.client:
-        ip = request.client.host
-    else:
-        ip = "unknown"
-    return f"{scope}:{ip}"
+    """Stable bucket key: the real client IP (uvicorn already resolved it behind nginx)."""
+    return f"{scope}:{client_ip(request)}"
 
 
 class SlidingWindowLimiter:
@@ -103,11 +96,12 @@ def rate_limit_comment(request: Request) -> None:
 
 
 def install_rate_limit(app) -> None:
-    """Attach slowapi to the app as a coarse global guard.
+    """Expose an optional slowapi limiter for routes that opt in with ``@limiter.limit``.
 
     slowapi is optional at import time: if the package is missing the app still
-    boots (the hand-rolled limiter above covers login/comments), which keeps the
-    development environment forgiving.
+    boots (the hand-rolled limiter above covers login/comments and the ``/api/``
+    backstop). Default limits are intentionally not set here - they do nothing
+    without ``SlowAPIMiddleware``.
     """
     try:
         from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -116,6 +110,6 @@ def install_rate_limit(app) -> None:
     except ModuleNotFoundError:  # pragma: no cover - dependency is declared
         return
 
-    slow = Limiter(key_func=get_remote_address, default_limits=["600/minute"])
+    slow = Limiter(key_func=get_remote_address)
     app.state.limiter = slow
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)

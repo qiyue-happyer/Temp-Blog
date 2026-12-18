@@ -79,6 +79,12 @@ export const IconEye = svg(() => [
   h('circle', { cx: 12, cy: 12, r: 3 }),
 ])
 
+export const IconHeart = svg(() => [
+  h('path', {
+    d: 'M12 20.4l-1.5-1.36C5.4 14.5 2.4 11.8 2.4 8.5A5.1 5.1 0 0 1 7.5 3.4c1.7 0 3.3.8 4.5 2.1 1.2-1.3 2.8-2.1 4.5-2.1a5.1 5.1 0 0 1 5.1 5.1c0 3.3-3 6-8.1 10.54z',
+  }),
+])
+
 export const IconClock = svg(() => [
   h('circle', { cx: 12, cy: 12, r: 8.4 }),
   h('path', { d: 'M12 7.4V12l3.2 2' }),

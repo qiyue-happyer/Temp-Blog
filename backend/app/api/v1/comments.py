@@ -14,6 +14,7 @@ from app.core.deps import (
     require_read_access,
     require_write_access,
 )
+from app.core.net import client_ip
 from app.core.ratelimit import rate_limit_comment
 from app.models.comment import Comment
 from app.models.post import Post
@@ -111,10 +112,6 @@ async def create_comment(
         if parent.parent_id is not None:
             payload.parent_id = parent.parent_id
 
-    client_ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    if not client_ip and request.client:
-        client_ip = request.client.host
-
     comment = Comment(
         post_id=payload.post_id,
         parent_id=payload.parent_id,
@@ -123,7 +120,7 @@ async def create_comment(
         website=(payload.website or "").strip() or None,
         content=payload.content.strip(),
         status="pending",
-        ip=client_ip,
+        ip=client_ip(request),
         user_agent=(request.headers.get("user-agent") or "")[:500] or None,
     )
     db.add(comment)

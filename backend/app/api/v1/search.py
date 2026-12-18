@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import time
 from datetime import datetime
+from html import escape
 
 from fastapi import APIRouter, Query
 
@@ -16,13 +17,25 @@ router = APIRouter(tags=["search"])
 
 
 def highlight(text: str, term: str) -> str:
-    """Wrap every case-insensitive occurrence in <mark>. Input is plain text."""
+    """Escape a plain-text snippet, then wrap matches in <mark>.
+
+    The frontend injects this snippet with v-html. The source is raw Markdown
+    (``summary`` / ``content_md``), which may contain literal ``<`` characters,
+    so every piece must be HTML-escaped before it is concatenated.
+    """
     value = (text or "").strip()
     needle = (term or "").strip()
     if not needle:
-        return value
+        return escape(value)
     pattern = re.compile(re.escape(needle), re.IGNORECASE)
-    return pattern.sub(lambda m: f"<mark>{m.group(0)}</mark>", value)
+    out: list[str] = []
+    pos = 0
+    for match in pattern.finditer(value):
+        out.append(escape(value[pos : match.start()]))
+        out.append(f"<mark>{escape(match.group(0))}</mark>")
+        pos = match.end()
+    out.append(escape(value[pos:]))
+    return "".join(out)
 
 
 @router.get("/search", response_model=SearchResponse, summary="全文搜索")

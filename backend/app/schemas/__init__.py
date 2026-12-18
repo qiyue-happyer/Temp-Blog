@@ -307,6 +307,24 @@ class FriendLinkIn(BaseModel):
     sort_weight: int = 0
     is_visible: bool = True
 
+    @field_validator("url")
+    @classmethod
+    def _url_scheme(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned.lower().startswith(("http://", "https://")):
+            raise ValueError("链接必须以 http:// 或 https:// 开头")
+        return cleaned
+
+    @field_validator("avatar")
+    @classmethod
+    def _avatar_shape(cls, value: str | None) -> str | None:
+        if not value:
+            return value
+        cleaned = value.strip()
+        if cleaned.startswith("/") or cleaned.lower().startswith(("http://", "https://")):
+            return cleaned
+        raise ValueError("头像地址必须是站内路径或 http(s) 链接")
+
 
 class SiteConfigOut(BaseModel):
     title: str
@@ -323,6 +341,11 @@ class SiteConfigOut(BaseModel):
     social_links: list[dict[str, Any]]
     nav_links: list[dict[str, Any]]
     theme: dict[str, Any]
+    hero_title: str
+    hero_kicker: str
+    hero_lead: str
+    hero_cta_primary: str
+    hero_cta_secondary: str
     posts_per_page: int
     comments_enabled: bool
     public: bool
@@ -347,6 +370,11 @@ class SiteConfigUpdate(BaseModel):
     social_links: list[dict[str, Any]] | None = None
     nav_links: list[dict[str, Any]] | None = None
     theme: dict[str, Any] | None = None
+    hero_title: str | None = Field(default=None, max_length=200)
+    hero_kicker: str | None = Field(default=None, max_length=80)
+    hero_lead: str | None = Field(default=None, max_length=300)
+    hero_cta_primary: str | None = Field(default=None, max_length=20)
+    hero_cta_secondary: str | None = Field(default=None, max_length=20)
     posts_per_page: int | None = Field(default=None, ge=1, le=100)
     comments_enabled: bool | None = None
 

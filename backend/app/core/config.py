@@ -130,6 +130,8 @@ class Settings(BaseSettings):
     # --- rate limits -------------------------------------------------------
     login_rate_limit: str = "10/minute"
     comment_rate_limit: str = "5/minute"
+    # 全站 /api/ 的兜底限流（按真实客户端 IP），静态资源与字体不计入
+    api_rate_limit: str = "600/minute"
 
     @model_validator(mode="after")
     def _resolve_database_url(self) -> Settings:

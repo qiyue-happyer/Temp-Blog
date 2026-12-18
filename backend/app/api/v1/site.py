@@ -7,7 +7,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import and_, func, select, text
 
-from app.core.deps import CurrentUser, DbSession, ReadAccess
+from app.core.deps import CurrentUser, DbSession, OptionalUser, ReadAccess
 from app.models.friend_link import FriendLink
 from app.models.post import Post
 from app.models.tag import PostTag, Tag
@@ -139,7 +139,12 @@ async def update_about(payload: AboutUpdate, user: CurrentUser, db: DbSession) -
 
 
 @router.get("/links", response_model=list[FriendLinkOut], summary="友链列表")
-async def list_links(db: DbSession, _: ReadAccess, include_hidden: bool = False) -> list[FriendLinkOut]:
+async def list_links(
+    db: DbSession, user: OptionalUser, _: ReadAccess, include_hidden: bool = False
+) -> list[FriendLinkOut]:
+    # 「包含隐藏项」只对登录的管理员生效：匿名请求带 include_hidden=true 也要被忽略。
+    if include_hidden and user is None:
+        include_hidden = False
     stmt = select(FriendLink).order_by(FriendLink.sort_weight.desc(), FriendLink.id.asc())
     if not include_hidden:
         stmt = stmt.where(FriendLink.is_visible.is_(True))

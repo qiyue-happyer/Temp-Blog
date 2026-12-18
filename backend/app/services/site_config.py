@@ -32,6 +32,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
         {"label": "友链", "to": "/links"},
     ],
     "theme": {"accent": "#0071e3", "radius": "apple"},
+    # 首页首屏文案：后台「首页文案」里可随时改，正文换行即换行
+    "hero_title": "写代码，也写点\n有意思的东西。",
+    "hero_kicker": "",
+    "hero_lead": "",
+    "hero_cta_primary": "开始阅读",
+    "hero_cta_secondary": "关于我",
     "posts_per_page": 8,
     "comments_enabled": True,
     "about_md": "",
